@@ -272,6 +272,7 @@ public class BugsBugsGame : MonoBehaviour
     bool continuedThisRun;                 // 이번 판에 이어하기를 이미 썼는가 (한 판에 한 번)
     bool rewardGiven;                      // 보상 콜백이 두 번 와도 한 번만 주기
     float reviveTimer;                     // 이어하기 무적 남은 시간
+    float pauseBlockUntil;                 // 광고가 닫힌 직후 잠깐 일시정지 막기
     GameObject continueButton;
     Button continueBtn;
     Image continueImg;
@@ -639,6 +640,7 @@ public class BugsBugsGame : MonoBehaviour
     void PauseGame()
     {
         if (state != State.Playing) return;
+        if (Time.unscaledTime < pauseBlockUntil) return; // 광고 X 버튼과 일시정지 버튼이 같은 자리 → 광고를 닫는 클릭이 일시정지로 이어지지 않게
         state = State.Paused;
         ResetMoveInput();
         if (shieldHold != null) shieldHold.Release();
@@ -748,7 +750,7 @@ public class BugsBugsGame : MonoBehaviour
             lastAdTime = Time.realtimeSinceStartup;
             if (AdStats.Instance != null) AdStats.Instance.Count("interstitial");
             Debug.Log("interstitial ad (play " + playCount + ")");
-            DummyAds.Instance.ShowInterstitial(next);   // next 에 괄호 없음 : 닫히면 부를 함수를 넘김
+            DummyAds.Instance.ShowInterstitial(() => { pauseBlockUntil = Time.unscaledTime + 0.5f; next(); });   // 닫히면 next (+ 닫는 클릭이 일시정지로 새지 않게)
         }
         else next();
     }
@@ -798,7 +800,7 @@ public class BugsBugsGame : MonoBehaviour
     {
         if (state != State.Result || DummyAds.Instance == null) return;
         rewardGiven = false;
-        DummyAds.Instance.ShowRewarded(OnRewardClosed);
+        DummyAds.Instance.ShowRewarded(earned => { pauseBlockUntil = Time.unscaledTime + 0.5f; OnRewardClosed(earned); });
     }
 
     void OnRewardClosed(bool earned)
