@@ -236,6 +236,20 @@ public class BugsBugsGame : MonoBehaviour
     int score, best;
     Vector2 lastMoveDir = Vector2.up; // 멈춰 있을 때 대시 방향
 
+    // ---- 11강 광고 (DummyAds)
+    [Header("Ads (11강)")]
+    public int adEveryPlays = 3;           // 전면 광고 : 몇 판마다 (첫 판은 항상 제외)
+    public float adCooldown = 60f;         // 전면 광고 사이 최소 간격 (초)
+    public int continuePerDay = 3;         // 보상형 이어하기 : 하루 최대 횟수
+    public float reviveInvincible = 2f;    // 이어하기 직후 무적 시간
+    static int playCount;                  // 끝난 판 수. static : 씬을 다시 불러도 남음
+    static float lastAdTime = -999f;       // 마지막 전면 광고를 띄운 시각
+    bool continuedThisRun;                 // 이번 판에 이어하기를 이미 썼는가 (한 판에 한 번)
+    bool rewardGiven;                      // 보상 콜백이 두 번 와도 한 번만 주기
+    float reviveTimer;                     // 이어하기 무적 남은 시간
+    GameObject continueButton;
+    Text continueInfoText;
+
     // UI
     Font font;
     bool customFont; // Resources 의 폰트 파일을 쓰는 중인지
@@ -287,6 +301,17 @@ public class BugsBugsGame : MonoBehaviour
         sound = gameObject.AddComponent<BugsSound>();
         CreateUI();
         GoTitle();
+    }
+
+    // 11강 : 씬에 DummyAds / AdStats 오브젝트를 깜빡해도 NullReference 가 나지 않게 없으면 여기에 붙임
+    void Start()
+    {
+        if (DummyAds.Instance == null) { Debug.LogWarning("DummyAds 오브젝트가 씬에 없어서 자동으로 붙임"); gameObject.AddComponent<DummyAds>(); }
+        if (AdStats.Instance == null && ScoreSaver.Instance != null)
+        {
+            Debug.LogWarning("AdStats 오브젝트가 씬에 없어서 자동으로 붙임 (ScoreSaver 의 dbUrl 사용)");
+            gameObject.AddComponent<AdStats>().dbUrl = ScoreSaver.Instance.dbUrl;
+        }
     }
 
     // ================================================================= 카메라
@@ -614,6 +639,8 @@ public class BugsBugsGame : MonoBehaviour
         shieldOn = false;
         shieldNeedRelease = false;
         lastMoveDir = Vector2.up;
+        continuedThisRun = false;
+        reviveTimer = 0f;
         scoreText.text = "SCORE 0";
         titlePanel.SetActive(false);
         resultPanel.SetActive(false);
@@ -669,6 +696,96 @@ public class BugsBugsGame : MonoBehaviour
         newBestText.gameObject.SetActive(isNewBest);
         resultScoreLabel.gameObject.SetActive(!isNewBest);
         if (isNewBest) sound.Play(BugsSound.Sfx.NewBest);
+        RefreshContinueButton();
+    }
+
+    // ================================================================= 11강 광고
+    // 전면 광고 (2.7) : 결과 화면에서 RETRY / HOME 을 누르면 조건을 보고 광고 → 닫히면 next.
+    // 조건 : 첫 판이 아님 + adEveryPlays 판마다 + 마지막 광고 뒤 adCooldown 초 + 광고 준비됨
+    //        + 이번 판에 보상형(이어하기)을 안 봤음 (광고 두 번 연속 방지)
+    void AfterGameOver(System.Action next)
+    {
+        playCount++;
+        bool enoughPlays = playCount >= 2 && playCount % Mathf.Max(1, adEveryPlays) == 0;
+        bool enoughTime = Time.realtimeSinceStartup - lastAdTime > adCooldown;
+        if (DummyAds.Instance != null && enoughPlays && enoughTime && !continuedThisRun && DummyAds.Instance.IsInterstitialReady())
+        {
+            lastAdTime = Time.realtimeSinceStartup;
+            if (AdStats.Instance != null) AdStats.Instance.Count("interstitial");
+            Debug.Log("interstitial ad (play " + playCount + ")");
+            DummyAds.Instance.ShowInterstitial(next);   // next 에 괄호 없음 : 닫히면 부를 함수를 넘김
+        }
+        else next();
+    }
+
+    void Retry() { AfterGameOver(StartGame); }
+    void ResultHome() { AfterGameOver(GoTitle); }
+
+    // 보상형 광고 (2.8) : 결과 화면의 CONTINUE 버튼. 한 판에 한 번, 하루 continuePerDay 번, 광고가 준비됐을 때만 보임
+    int ContinueLeftToday()
+    {
+        string today = System.DateTime.Now.ToString("yyyyMMdd");
+        if (PlayerPrefs.GetString("BugsBugs_AdDate", "") != today) return continuePerDay; // 날짜가 바뀌면 다시 꽉 참
+        return Mathf.Max(0, continuePerDay - PlayerPrefs.GetInt("BugsBugs_AdCount", 0));
+    }
+
+    void UseContinueToday()
+    {
+        string today = System.DateTime.Now.ToString("yyyyMMdd");
+        int used = PlayerPrefs.GetString("BugsBugs_AdDate", "") == today ? PlayerPrefs.GetInt("BugsBugs_AdCount", 0) : 0;
+        PlayerPrefs.SetString("BugsBugs_AdDate", today);
+        PlayerPrefs.SetInt("BugsBugs_AdCount", used + 1);
+        PlayerPrefs.Save();
+    }
+
+    // 결과 화면에 있는 동안 계속 확인 (광고가 늦게 로드돼도 버튼이 나타나게). 광고가 없으면 버튼 숨김 (실습 8)
+    void RefreshContinueButton()
+    {
+        int left = ContinueLeftToday();
+        bool show = DummyAds.Instance != null && !continuedThisRun && left > 0 && DummyAds.Instance.IsRewardedReady();
+        if (continueButton.activeSelf != show) continueButton.SetActive(show);
+        continueInfoText.text = show ? "WATCH AD  " + left + "/" + continuePerDay + " TODAY" : "";
+    }
+
+    void WatchAdForContinue()
+    {
+        if (state != State.Result || DummyAds.Instance == null) return;
+        rewardGiven = false;
+        DummyAds.Instance.ShowRewarded(OnRewardClosed);
+    }
+
+    void OnRewardClosed(bool earned)
+    {
+        if (!earned) { Debug.Log("rewarded closed early: no reward"); return; } // 중간에 닫으면 보상 없음, 버튼은 그대로
+        if (rewardGiven || continuedThisRun) return;                            // 두 번 와도 한 번만
+        rewardGiven = true;
+        continuedThisRun = true;
+        UseContinueToday();
+        if (AdStats.Instance != null) AdStats.Instance.Count("rewarded");
+        Debug.Log("rewarded: continue (" + ContinueLeftToday() + " left today)");
+        Revive();
+    }
+
+    // 이어하기 : 점수·레벨·시간 그대로, 화면의 벌레를 쾅 치우고 잠깐 무적 + 실드 꽉 채움
+    void Revive()
+    {
+        resultPanel.SetActive(false);
+        hud.SetActive(true);
+        Vector2 pc = player.position;
+        for (int i = obstacles.Count - 1; i >= 0; i--) { SpawnSquash(obstacles[i]); Recycle(i); }
+        for (int i = warnings.Count - 1; i >= 0; i--) RecycleWarning(i);
+        StartShockwave(pc);
+        sound.Play(BugsSound.Sfx.Slam);
+        playerSr.color = Color.white;
+        playerSr.enabled = true;
+        shieldEnergy = shieldMaxEnergy;
+        shieldCdTimer = 0f;
+        shieldOn = false;
+        shieldNeedRelease = true;   // 누르고 있던 손 때문에 바로 켜지지 않게
+        spawnTimer = 0.8f;
+        reviveTimer = reviveInvincible;
+        ResetMoveInput();
+        state = State.Playing;
     }
 
     // ================================================================= Update
@@ -701,6 +818,9 @@ public class BugsBugsGame : MonoBehaviour
                 UpdateSquash(dt);
                 if (dyingTimer <= 0f) { playerSr.enabled = true; ShowResult(); }
                 break;
+            case State.Result:
+                RefreshContinueButton();
+                break;
         }
 
         UpdateGround(dt);
@@ -718,6 +838,11 @@ public class BugsBugsGame : MonoBehaviour
     void UpdatePlaying(float dt)
     {
         elapsed += dt;
+        if (reviveTimer > 0f) // 이어하기 무적 : 반투명하게 깜빡임
+        {
+            reviveTimer -= dt;
+            playerSr.color = reviveTimer > 0f && Mathf.Repeat(reviveTimer, 0.2f) > 0.1f ? new Color(1f, 1f, 1f, 0.35f) : Color.white;
+        }
         int newScore = Mathf.FloorToInt(elapsed * 10f) + bonusScore; // 1초 = 10점 + 꽃잎 처치 보너스
         if (newScore != score) { score = newScore; scoreText.text = "SCORE " + score; }
         UpdateLevel(dt);
@@ -861,7 +986,7 @@ public class BugsBugsGame : MonoBehaviour
                 continue;
             }
 
-            if (!shieldOn && BugHitsPlayer(o, op, pc, pr))
+            if (!shieldOn && reviveTimer <= 0f && BugHitsPlayer(o, op, pc, pr))
             {
                 Die();
                 return;
@@ -1985,7 +2110,7 @@ public class BugsBugsGame : MonoBehaviour
 
         // 커다란 나뭇잎 카드
         var card = NewRect("LeafCard", panel);
-        Place(card, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 10), new Vector2(380, 470));
+        Place(card, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 10), new Vector2(380, 560)); // 이어하기 버튼 자리만큼 키움
         var cardImg = card.gameObject.AddComponent<Image>();
         cardImg.sprite = leafSprite;
 
@@ -2020,10 +2145,19 @@ public class BugsBugsGame : MonoBehaviour
 
 
         Image unused;
-        var retry = MakeChunkyButton(card, "Retry", "RETRY", iconRetry, 26, new Vector2(230, 60), LeafGreen, StartGame, out unused);
+        // 보상형 광고 : 광고 보고 이어하기 (광고가 준비됐을 때만 보임)
+        var cont = MakeChunkyButton(card, "Continue", "CONTINUE", iconPlay, 26, new Vector2(230, 60), AccentYellow, WatchAdForContinue, out unused);
+        Place(cont, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 208), new Vector2(230, 60));
+        continueButton = cont.gameObject;
+        continueInfoText = MakeText(card, "", 17, Cream, TextAnchor.MiddleCenter);
+        Place(continueInfoText.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 270), new Vector2(360, 24));
+        AddOutline(continueInfoText, DeepGreen, 1.5f);
+
+        // 전면 광고는 RETRY / HOME 뒤에 (조건이 맞을 때만)
+        var retry = MakeChunkyButton(card, "Retry", "RETRY", iconRetry, 26, new Vector2(230, 60), LeafGreen, Retry, out unused);
         Place(retry, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 128), new Vector2(230, 60));
 
-        var home = MakeChunkyButton(card, "Home", "HOME", iconHome, 26, new Vector2(230, 60), Wood, GoTitle, out unused);
+        var home = MakeChunkyButton(card, "Home", "HOME", iconHome, 26, new Vector2(230, 60), Wood, ResultHome, out unused);
         Place(home, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 58), new Vector2(230, 60));
     }
 
