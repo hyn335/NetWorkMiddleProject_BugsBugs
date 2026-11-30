@@ -27,8 +27,33 @@ public class BugsBugsGame : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Boot()
     {
+        // Login 씬 : 씬에 만들어 둔 로그인 UI 대신 게임 로비와 같은 숲 테마 로그인 화면을 띄움 (로그아웃으로 돌아올 때도)
+        UnityEngine.SceneManagement.SceneManager.sceneLoaded -= OnSceneLoaded;
+        UnityEngine.SceneManagement.SceneManager.sceneLoaded += OnSceneLoaded;
+        OnSceneLoaded(UnityEngine.SceneManagement.SceneManager.GetActiveScene(), UnityEngine.SceneManagement.LoadSceneMode.Single);
         if (!AutoCreate || instance != null) return;
         new GameObject("BugsBugsGame").AddComponent<BugsBugsGame>();
+    }
+
+    static bool loginMode;      // Login 씬에서 로그인 화면으로 쓰는 중
+    AuthManager auth;
+    TMPro.TMP_Text authStatus;  // AuthManager 가 쓰는 상태 글자 (씬의 원래 UI, 숨겨 둠)
+    Text loginStatusText;
+    Button loginButton;
+
+    static void OnSceneLoaded(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode)
+    {
+        if (scene.name != "Login" || Object.FindFirstObjectByType<BugsBugsGame>() != null) return;
+        var a = Object.FindFirstObjectByType<AuthManager>();
+        if (a == null) return;
+        loginMode = true;
+        var go = new GameObject("BugsBugsLogin");
+        var g = go.AddComponent<BugsBugsGame>();   // Awake 가 바로 불림 (loginMode 로)
+        loginMode = false;
+        g.auth = a;
+        g.authStatus = a.statusText;
+        // 씬의 원래 로그인 UI 는 숨김 (statusText 는 AuthManager 가 계속 쓰므로 지우지 않고 화면에만 안 보이게)
+        if (a.statusText != null && a.statusText.canvas != null) a.statusText.canvas.rootCanvas.enabled = false;
     }
 
     // ------------------------------------------------------------ 밸런스 값
@@ -280,10 +305,16 @@ public class BugsBugsGame : MonoBehaviour
     static readonly Color DeepGreen  = new Color32(0x24, 0x4A, 0x1A, 0xFF);
 
     // =================================================================
+    bool isLogin; // 이 오브젝트가 로그인 화면용인가 (게임 싱글톤과 따로)
+
     void Awake()
     {
-        if (instance != null && instance != this) { Destroy(gameObject); return; }
-        instance = this;
+        isLogin = loginMode;
+        if (!isLogin)
+        {
+            if (instance != null && instance != this) { Destroy(gameObject); return; }
+            instance = this;
+        }
 #if UNITY_WEBGL && !UNITY_EDITOR
         // WebGL 은 -1 이어야 브라우저 화면 갱신(requestAnimationFrame)에 맞춰 돌아감.
         // 60 으로 고정하면 타이머 방식으로 바뀌어 프레임이 들쭉날쭉해지고 입력이 늦게 느껴짐
@@ -306,6 +337,7 @@ public class BugsBugsGame : MonoBehaviour
     // 11강 : 씬에 DummyAds / AdStats 오브젝트를 깜빡해도 NullReference 가 나지 않게 없으면 여기에 붙임
     void Start()
     {
+        if (isLogin) return;
         if (DummyAds.Instance == null) { Debug.LogWarning("DummyAds 오브젝트가 씬에 없어서 자동으로 붙임"); gameObject.AddComponent<DummyAds>(); }
         if (AdStats.Instance == null && ScoreSaver.Instance != null)
         {
@@ -797,6 +829,7 @@ public class BugsBugsGame : MonoBehaviour
         switch (state)
         {
             case State.Title:
+                if (isLogin) UpdateLogin();
                 var c = tapToStartText.color;
                 c.a = 0.55f + 0.45f * Mathf.Sin(Time.unscaledTime * 4f);
                 tapToStartText.color = c;
@@ -1780,6 +1813,11 @@ public class BugsBugsGame : MonoBehaviour
         BuildResult(root);
         BuildPause(root);
         BuildHowTo(root);
+        if (isLogin) // 로그인 화면 : 로비 대신 로그인 패널을 "타이틀" 로 씀
+        {
+            titlePanel.SetActive(false);
+            titlePanel = BuildLogin(root);
+        }
 
         // 받아 온 폰트는 이미 굵은 글꼴이라, 유니티가 억지로 한 번 더 굵게 하면 글자가 뭉개짐 -> 굵게 끄기
         if (customFont)
@@ -1971,6 +2009,86 @@ public class BugsBugsGame : MonoBehaviour
         var ver = MakeText(panel, GameVersion, 20, Cream, TextAnchor.MiddleLeft);
         Place(ver.rectTransform, new Vector2(0, 0), new Vector2(0, 0), new Vector2(16, 12), new Vector2(160, 28));
         AddOutline(ver, IconBrown, 1.5f);
+    }
+
+    // ================================================================= 로그인 화면 (Login 씬)
+    // 로비와 같은 숲 바닥 + 걷는 무당벌레 + 노란 로고, 아래에 나뭇잎 카드와 GUEST LOGIN 버튼.
+    // 로그인 자체는 강의 코드 AuthManager.GuestLogin() 이 그대로 함 (상태 글자도 AuthManager 의 statusText 를 따라 보여 줌)
+    GameObject BuildLogin(Transform root)
+    {
+        var panel = Stretch(NewRect("LoginPanel", root));
+        var bg = panel.gameObject.AddComponent<Image>();
+        bg.color = new Color(0.05f, 0.12f, 0.04f, 0.3f);
+
+        var bug = NewRect("LoginLadybug", panel);
+        Place(bug, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 270), new Vector2(130, 130));
+        titleBug = bug.gameObject.AddComponent<Image>();
+        titleBug.sprite = playerFrames[0];
+        titleBug.raycastTarget = false;
+
+        var title = MakeText(panel, "BugsBugs", 88, AccentYellow, TextAnchor.MiddleCenter);
+        Place(title.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 150), new Vector2(460, 120));
+        AddOutline(title, new Color(0.25f, 0.15f, 0f, 1f), 4f);
+
+        // 나뭇잎 카드
+        var card = NewRect("LoginLeaf", panel);
+        Place(card, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -105), new Vector2(370, 320));
+        var cardImg = card.gameObject.AddComponent<Image>();
+        cardImg.sprite = leafSprite;
+        cardImg.raycastTarget = false;
+
+        // 잎 끝에 앉은 작은 무당벌레 장식
+        var deco = NewRect("LeafBug", card);
+        Place(deco, new Vector2(1, 1), new Vector2(0.5f, 0.5f), new Vector2(-50, -36), new Vector2(50, 50));
+        deco.localRotation = Quaternion.Euler(0f, 0f, -28f);
+        var decoImg = deco.gameObject.AddComponent<Image>();
+        decoImg.sprite = playerFrames[0];
+        decoImg.raycastTarget = false;
+
+        var welcome = MakeText(card, "WELCOME!", 42, AccentYellow, TextAnchor.MiddleCenter);
+        Place(welcome.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -52), new Vector2(340, 56));
+        AddOutline(welcome, new Color(0.25f, 0.15f, 0f, 1f), 3f);
+
+        var desc = MakeText(card, "처음이면 새 손님으로,\n다시 오면 같은 손님으로 들어가요", 20, Cream, TextAnchor.MiddleCenter);
+        Place(desc.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -116), new Vector2(340, 64));
+        desc.lineSpacing = 1.15f;
+        AddOutline(desc, DeepGreen, 1.5f);
+
+        Image unused;
+        var btn = MakeChunkyButton(card, "GuestLogin", "GUEST LOGIN", iconPlay, 26, new Vector2(260, 64), LeafGreen, OnLoginButton, out unused);
+        Place(btn, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 62), new Vector2(260, 64));
+        loginButton = btn.GetComponent<Button>();
+
+        // 상태 (로그인 중... / 오류)
+        loginStatusText = MakeText(panel, "", 22, Cream, TextAnchor.MiddleCenter);
+        Place(loginStatusText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -292), new Vector2(460, 40));
+        AddOutline(loginStatusText, IconBrown, 2f);
+
+        MakeSoundButton(panel, new Vector2(-12, -12));
+
+        var ver = MakeText(panel, GameVersion, 20, Cream, TextAnchor.MiddleLeft);
+        Place(ver.rectTransform, new Vector2(0, 0), new Vector2(0, 0), new Vector2(16, 12), new Vector2(160, 28));
+        AddOutline(ver, IconBrown, 1.5f);
+
+        return panel.gameObject;
+    }
+
+    void OnLoginButton()
+    {
+        if (auth == null) { Debug.LogWarning("AuthManager 가 없음"); return; }
+        sound.Play(BugsSound.Sfx.Start);
+        auth.GuestLogin();
+    }
+
+    // AuthManager 의 상태 글자를 따라 보여 주고, 로그인 중에는 버튼을 막음 (두 번 눌러 요청이 두 번 가지 않게)
+    void UpdateLogin()
+    {
+        string s = authStatus != null ? authStatus.text : "";
+        if (s == "Login") s = "";                        // 씬에 처음 적혀 있던 글자
+        bool busy = s.StartsWith("로그인 중");
+        if (busy) s = "로그인 중" + new string('.', 1 + (int)(Time.unscaledTime * 3f) % 3);
+        if (loginStatusText.text != s) loginStatusText.text = s;
+        if (loginButton != null && loginButton.interactable == busy) loginButton.interactable = !busy;
     }
 
     // 빌드를 새로 올릴 때마다 올려 주면, 폰 화면에서 최신 빌드인지 바로 확인 가능
