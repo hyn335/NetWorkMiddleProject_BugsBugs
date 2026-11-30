@@ -2084,7 +2084,7 @@ public class BugsBugsGame : MonoBehaviour
     }
 
     // 빌드를 새로 올릴 때마다 올려 주면, 폰 화면에서 최신 빌드인지 바로 확인 가능
-    const string GameVersion = "v1.0";
+    const string GameVersion = "v1.1";
 
     // ================================================================= 조작 안내 (How to Play)
     // 로비 화면 터치 : 처음 하는 사람이면 조작 안내부터, 본 적 있으면 바로 시작
