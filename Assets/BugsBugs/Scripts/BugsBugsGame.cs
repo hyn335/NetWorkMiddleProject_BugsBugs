@@ -2030,38 +2030,15 @@ public class BugsBugsGame : MonoBehaviour
         Place(title.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 150), new Vector2(460, 120));
         AddOutline(title, new Color(0.25f, 0.15f, 0f, 1f), 4f);
 
-        // 나뭇잎 카드
-        var card = NewRect("LoginLeaf", panel);
-        Place(card, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -105), new Vector2(370, 320));
-        var cardImg = card.gameObject.AddComponent<Image>();
-        cardImg.sprite = leafSprite;
-        cardImg.raycastTarget = false;
-
-        // 잎 끝에 앉은 작은 무당벌레 장식
-        var deco = NewRect("LeafBug", card);
-        Place(deco, new Vector2(1, 1), new Vector2(0.5f, 0.5f), new Vector2(-50, -36), new Vector2(50, 50));
-        deco.localRotation = Quaternion.Euler(0f, 0f, -28f);
-        var decoImg = deco.gameObject.AddComponent<Image>();
-        decoImg.sprite = playerFrames[0];
-        decoImg.raycastTarget = false;
-
-        var welcome = MakeText(card, "WELCOME!", 42, AccentYellow, TextAnchor.MiddleCenter);
-        Place(welcome.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -52), new Vector2(340, 56));
-        AddOutline(welcome, new Color(0.25f, 0.15f, 0f, 1f), 3f);
-
-        var desc = MakeText(card, "처음이면 새 손님으로,\n다시 오면 같은 손님으로 들어가요", 20, Cream, TextAnchor.MiddleCenter);
-        Place(desc.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -116), new Vector2(340, 64));
-        desc.lineSpacing = 1.15f;
-        AddOutline(desc, DeepGreen, 1.5f);
-
+        // 로그인 버튼 하나만 (로비의 TAP TO START 자리)
         Image unused;
-        var btn = MakeChunkyButton(card, "GuestLogin", "GUEST LOGIN", iconPlay, 26, new Vector2(260, 64), LeafGreen, OnLoginButton, out unused);
-        Place(btn, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 62), new Vector2(260, 64));
+        var btn = MakeChunkyButton(panel, "GuestLogin", "GUEST LOGIN", iconPlay, 30, new Vector2(290, 74), LeafGreen, OnLoginButton, out unused);
+        Place(btn, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -60), new Vector2(290, 74));
         loginButton = btn.GetComponent<Button>();
 
         // 상태 (로그인 중... / 오류)
         loginStatusText = MakeText(panel, "", 22, Cream, TextAnchor.MiddleCenter);
-        Place(loginStatusText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -292), new Vector2(460, 40));
+        Place(loginStatusText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -130), new Vector2(460, 40));
         AddOutline(loginStatusText, IconBrown, 2f);
 
         MakeSoundButton(panel, new Vector2(-12, -12));
