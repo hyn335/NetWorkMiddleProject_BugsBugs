@@ -273,6 +273,9 @@ public class BugsBugsGame : MonoBehaviour
     bool rewardGiven;                      // 보상 콜백이 두 번 와도 한 번만 주기
     float reviveTimer;                     // 이어하기 무적 남은 시간
     GameObject continueButton;
+    Button continueBtn;
+    Image continueImg;
+    CanvasGroup continueGroup;
     Text continueInfoText;
 
     // UI
@@ -773,10 +776,22 @@ public class BugsBugsGame : MonoBehaviour
     // 결과 화면에 있는 동안 계속 확인 (광고가 늦게 로드돼도 버튼이 나타나게). 광고가 없으면 버튼 숨김 (실습 8)
     void RefreshContinueButton()
     {
+        // 버튼은 항상 자리에 두고 (사라지면 카드 가운데가 비어 어색함), 못 쓸 때는 회색으로 비활성화 + 이유 표시
         int left = ContinueLeftToday();
-        bool show = DummyAds.Instance != null && !continuedThisRun && left > 0 && DummyAds.Instance.IsRewardedReady();
-        if (continueButton.activeSelf != show) continueButton.SetActive(show);
-        continueInfoText.text = show ? "WATCH AD  " + left + "/" + continuePerDay + " TODAY" : "";
+        bool ready = DummyAds.Instance != null && DummyAds.Instance.IsRewardedReady();
+        bool can = !continuedThisRun && left > 0 && ready;
+        string info;
+        if (continuedThisRun) info = "USED THIS RUN";
+        else if (left <= 0) info = "NO MORE TODAY  0/" + continuePerDay;
+        else if (!ready) info = "NO AD RIGHT NOW";   // 광고 없음 (No Fill) : 누를 수 없게 막음 (실습 8)
+        else info = "WATCH AD  " + left + "/" + continuePerDay + " TODAY";
+        if (continueBtn.interactable != can)
+        {
+            continueBtn.interactable = can;
+            continueImg.color = can ? AccentYellow : new Color(0.66f, 0.66f, 0.6f, 1f);
+            continueGroup.alpha = can ? 1f : 0.6f;
+        }
+        if (continueInfoText.text != info) continueInfoText.text = info;
     }
 
     void WatchAdForContinue()
@@ -2240,10 +2255,14 @@ public class BugsBugsGame : MonoBehaviour
 
 
         Image unused;
-        // 보상형 광고 : 광고 보고 이어하기 (광고가 준비됐을 때만 보임)
+        // 보상형 광고 : 광고 보고 이어하기 (못 쓸 때는 회색으로 비활성화)
         var cont = MakeChunkyButton(card, "Continue", "CONTINUE", iconPlay, 26, new Vector2(230, 60), AccentYellow, WatchAdForContinue, out unused);
         Place(cont, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 208), new Vector2(230, 60));
         continueButton = cont.gameObject;
+        continueBtn = cont.GetComponent<Button>();
+        continueImg = cont.GetComponent<Image>();
+        continueGroup = cont.gameObject.AddComponent<CanvasGroup>();
+        var cb = continueBtn.colors; cb.disabledColor = Color.white; continueBtn.colors = cb; // 회색은 직접 칠함 (기본 비활성 색과 겹쳐 너무 어두워지지 않게)
         continueInfoText = MakeText(card, "", 17, Cream, TextAnchor.MiddleCenter);
         Place(continueInfoText.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 270), new Vector2(360, 24));
         AddOutline(continueInfoText, DeepGreen, 1.5f);
