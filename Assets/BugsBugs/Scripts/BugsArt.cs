@@ -632,7 +632,7 @@ public static class BugsArt
         baseA = Hex("#EFD9A2"), baseB = Hex("#E2C485"), clump = Hex("#D2AE6C"), patch = Hex("#C68E5A"),
         dot1 = Hex("#FFF6EA"), dot2 = Hex("#F2B7A4"), dot3 = Hex("#A3906F") };
     public static readonly GroundTheme Snow = new GroundTheme {
-        baseA = Hex("#EEF5FA"), baseB = Hex("#DDE9F3"), clump = Hex("#C3D6E8"), patch = Hex("#B4D3EA"),
+        baseA = Hex("#EEF5FA"), baseB = Hex("#E4EEF6"), clump = Hex("#D6E4F0"), patch = Hex("#C8DFF0"), // 얼룩이 위장무늬처럼 보이지 않게 대비를 낮춤
         dot1 = Hex("#FFFFFF"), dot2 = Hex("#A9D3F0"), dot3 = Hex("#98A6B4") };
     public static readonly GroundTheme Autumn = new GroundTheme {
         baseA = Hex("#D7AA62"), baseB = Hex("#C8934C"), clump = Hex("#B4743E"), patch = Hex("#8C6A46"),

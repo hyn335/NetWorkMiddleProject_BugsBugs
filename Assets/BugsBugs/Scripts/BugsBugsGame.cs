@@ -320,7 +320,8 @@ public class BugsBugsGame : MonoBehaviour
     Image titleBug;              // 타이틀의 걷는 무당벌레
     readonly List<Image> soundIcons = new List<Image>(); // 타이틀·게임 화면 사운드 아이콘 (같이 바뀜)
     Text levelText;
-    Text scoreText, tapToStartText, titleBestText, resultScoreText, resultBestText, newBestText;
+    RectTransform titlePlayButton; // 로비의 큰 PLAY 버튼 (살짝 두근거림)
+    Text scoreText, titleBestText, resultScoreText, resultBestText, newBestText;
     // true : 레이디버그식 드래그 조작 (화면 아무 데나 끌면 그만큼 이동) / false : 가상 조이스틱
     public bool useDragControl = false;
     VirtualJoystick joystick; // useDragControl = false 일 때만 생성
@@ -690,6 +691,7 @@ public class BugsBugsGame : MonoBehaviour
         state = State.Title;
         ClearField();
         ResetPlayer();
+        player.gameObject.SetActive(false); // 로비에선 필드의 무당벌레를 숨김 (메뉴 버튼 뒤로 삐져나와 보였음). StartGame 의 ResetPlayer 가 다시 켬
         hud.SetActive(false);
         resultPanel.SetActive(false);
         pausePanel.SetActive(false);
@@ -916,9 +918,7 @@ public class BugsBugsGame : MonoBehaviour
             case State.Title:
                 if (isLogin) UpdateLogin();
                 if (shopPanel.activeSelf && !shopReadyShown && DummyStore.Instance != null && DummyStore.Instance.IsReady) RefreshShop();
-                var c = tapToStartText.color;
-                c.a = 0.55f + 0.45f * Mathf.Sin(Time.unscaledTime * 4f);
-                tapToStartText.color = c;
+                titlePlayButton.localScale = Vector3.one * (1f + 0.035f * Mathf.Sin(Time.unscaledTime * 4f)); // PLAY 버튼 두근두근
                 // 타이틀 무당벌레 : 제자리에서 걷듯 다리를 움직이며 살랑
                 titleBug.sprite = playerFrames[BugsArt.WalkCycle[(int)(Time.unscaledTime * 8f) % 4]];
                 titleBug.rectTransform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(Time.unscaledTime * 2f) * 12f);
@@ -2045,9 +2045,8 @@ public class BugsBugsGame : MonoBehaviour
         var panel = Stretch(NewRect("TitlePanel", root));
         titlePanel = panel.gameObject;
         var bg = panel.gameObject.AddComponent<Image>();
-        bg.color = new Color(0.05f, 0.12f, 0.04f, 0.3f); // 숲이 비쳐 보이게 옅은 그늘만
-        panel.gameObject.AddComponent<PointerDownRelay>().onDown = _ => OnTitleTap(); // 화면 터치 = 시작 (처음이면 조작 안내 먼저)
-
+        bg.color = new Color(0.1f, 0.07f, 0.03f, 0.12f); // 아주 옅은 그늘 (밝은 맵이 탁해 보이지 않게)
+        bg.raycastTarget = false;
 
         // 걷는 무당벌레 (로고 위)
         var bug = NewRect("TitleLadybug", panel);
@@ -2075,36 +2074,42 @@ public class BugsBugsGame : MonoBehaviour
         titleBestText.rectTransform.offsetMin = new Vector2(0f, 4f);
         AddOutline(titleBestText, IconBrown, 2f);
 
-        tapToStartText = MakeText(panel, "TAP TO START", 40, Cream, TextAnchor.MiddleCenter);
-        Place(tapToStartText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -90), new Vector2(460, 60));
-        AddOutline(tapToStartText, IconBrown, 3f);
-
-        // 조작법 버튼 (로비 아래쪽). 누르면 나뭇잎 카드에 조작 설명
+        // 시작 = 큰 초록 PLAY 버튼 하나 (화면 아무 데나 눌러 시작하던 것 대신 → 메뉴를 누르려다 판이 시작되지 않음)
+        // 처음 하는 사람이면 조작 안내부터
         Image unused;
-        var how = MakeChunkyButton(panel, "HowTo", "HOW TO PLAY", null, 22, new Vector2(210, 58), LeafGreen, () => ShowHowTo(false), out unused);
-        Place(how, new Vector2(0.5f, 0), new Vector2(0.5f, 0.5f), new Vector2(-112, 110), new Vector2(210, 58));
-        // 랭킹 버튼 (조작법 버튼 오른쪽)
-        var rank = MakeChunkyButton(panel, "Ranking", "RANKING", null, 22, new Vector2(210, 58), Wood, ShowRanking, out unused);
-        Place(rank, new Vector2(0.5f, 0), new Vector2(0.5f, 0.5f), new Vector2(112, 110), new Vector2(210, 58));
-        // 상점 버튼 (두 버튼 위 가운데, 노랑)
-        var shop = MakeChunkyButton(panel, "Shop", "SHOP", null, 24, new Vector2(210, 58), AccentYellow, ShowShop, out unused);
-        Place(shop, new Vector2(0.5f, 0), new Vector2(0.5f, 0.5f), new Vector2(0, 180), new Vector2(210, 58));
+        titlePlayButton = MakeChunkyButton(panel, "Play", "PLAY", iconPlay, 40, new Vector2(260, 88), LeafGreen, OnTitleTap, out unused);
+        Place(titlePlayButton, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -80), new Vector2(260, 88));
 
-        // 사운드 켜기/끄기 (타이틀에서도)
+        // 아래 메뉴 : 같은 크기·같은 나무색 3개 한 줄 (PLAY 만 눈에 띄게)
+        string[] menuLabels = { "SHOP", "RANKING", "HOW TO PLAY" };
+        UnityEngine.Events.UnityAction[] menuActions = { ShowShop, ShowRanking, () => ShowHowTo(false) };
+        for (int i = 0; i < 3; i++)
+        {
+            var m = MakeChunkyButton(panel, menuLabels[i], menuLabels[i], null, 18, new Vector2(146, 62), Wood, menuActions[i], out unused);
+            Place(m, new Vector2(0.5f, 0), new Vector2(0.5f, 0.5f), new Vector2((i - 1) * 154f, 105), new Vector2(146, 62));
+        }
+
+        // 위 오른쪽 : 로그아웃 + 사운드
         MakeSoundButton(panel, new Vector2(-12, -12));
+        var logout = MakeChunkyButton(panel, "Logout", "LOGOUT", null, 18, new Vector2(110, 52), Wood, Logout, out unused);
+        Place(logout, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-80, -15), new Vector2(110, 52));
 
-        // 로그아웃 (왼쪽 위, 글자 버튼) + 로그인한 이름
-        var logout = MakeChunkyButton(panel, "Logout", "LOGOUT", null, 22, new Vector2(140, 52), Wood, Logout, out unused);
-        Place(logout, new Vector2(0, 1), new Vector2(0, 1), new Vector2(12, -15), new Vector2(140, 52));
-        // 이름을 누르면 닉네임 바꾸기
-        var who = MakeText(panel, NameWithTag(Leaderboard.DisplayName, AuthManager.Uid), 20, Cream, TextAnchor.MiddleLeft);
-        Place(who.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(18, -72), new Vector2(240, 28));
+        // 위 왼쪽 : 프로필 팻말 (무당벌레 + 이름 #꼬리표). 누르면 닉네임 바꾸기
+        var profile = MakeChunkyButton(panel, "Profile", null, null, 0, new Vector2(210, 52), Wood, ShowNickname, out unused);
+        Place(profile, new Vector2(0, 1), new Vector2(0, 1), new Vector2(12, -15), new Vector2(210, 52));
+        var face = NewRect("Face", profile);
+        Place(face, new Vector2(0, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(27, 2), new Vector2(36, 36));
+        var faceImg = face.gameObject.AddComponent<Image>();
+        faceImg.sprite = playerFrames[0];
+        faceImg.raycastTarget = false;
+        var who = MakeText(profile, NameWithTag(Leaderboard.DisplayName, AuthManager.Uid), 19, Cream, TextAnchor.MiddleLeft);
+        Place(who.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(50, 3), new Vector2(150, 40));
+        who.horizontalOverflow = HorizontalWrapMode.Wrap; // 이름이 길면 글자를 줄여 팻말 안에
+        who.verticalOverflow = VerticalWrapMode.Truncate;
+        who.resizeTextForBestFit = true;
+        who.resizeTextMinSize = 11;
+        who.resizeTextMaxSize = 19;
         AddOutline(who, IconBrown, 1.5f);
-        who.raycastTarget = true;
-        var whoBtn = who.gameObject.AddComponent<Button>();
-        whoBtn.transition = Selectable.Transition.None;
-        whoBtn.onClick.AddListener(() => sound.Play(BugsSound.Sfx.Click));
-        whoBtn.onClick.AddListener(ShowNickname);
         titleNameText = who;
 
         // 버전 (발표 자료의 버전과 같게 유지, 왼쪽 아래 작게)
@@ -2182,7 +2187,7 @@ public class BugsBugsGame : MonoBehaviour
     const string GameVersion = "v1.1";
 
     // ================================================================= 조작 안내 (How to Play)
-    // 로비 화면 터치 : 처음 하는 사람이면 조작 안내부터, 본 적 있으면 바로 시작
+    // 로비 PLAY 버튼 : 처음 하는 사람이면 조작 안내부터, 본 적 있으면 바로 시작
     void OnTitleTap()
     {
         if (PlayerPrefs.GetInt("BugsBugs_Tutorial", 0) == 0) ShowHowTo(true);
