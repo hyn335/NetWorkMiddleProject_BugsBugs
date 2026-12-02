@@ -648,7 +648,7 @@ public class BugsBugsGame : MonoBehaviour
         sound.SetBgmDucked(false);
         titlePanel.SetActive(true);
         titleBestText.text = "BEST " + best;
-        titleNameText.text = Leaderboard.DisplayName;
+        titleNameText.text = NameWithTag(Leaderboard.DisplayName, AuthManager.Uid);
     }
 
     // 일시정지 (HUD 의 일시정지 버튼 / ESC 키). HOME 은 일시정지 화면 안에서만 → 실수로 판이 끝나지 않음
@@ -2039,10 +2039,9 @@ public class BugsBugsGame : MonoBehaviour
         var logout = MakeChunkyButton(panel, "Logout", "LOGOUT", null, 22, new Vector2(140, 52), Wood, Logout, out unused);
         Place(logout, new Vector2(0, 1), new Vector2(0, 1), new Vector2(12, -15), new Vector2(140, 52));
         // 이름을 누르면 닉네임 바꾸기
-        var who = MakeText(panel, Leaderboard.DisplayName, 20, Cream, TextAnchor.MiddleLeft);
+        var who = MakeText(panel, NameWithTag(Leaderboard.DisplayName, AuthManager.Uid), 20, Cream, TextAnchor.MiddleLeft);
         Place(who.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(18, -72), new Vector2(240, 28));
         AddOutline(who, IconBrown, 1.5f);
-        who.supportRichText = false;
         who.raycastTarget = true;
         var whoBtn = who.gameObject.AddComponent<Button>();
         whoBtn.transition = Selectable.Transition.None;
@@ -2249,10 +2248,19 @@ public class BugsBugsGame : MonoBehaviour
             if (error != null) { rankingStatusText.text = "랭킹을 불러오지 못했어요"; return; }
             rankingStatusText.text = top.Count == 0 ? "아직 기록이 없어요" : "";
             for (int i = 0; i < top.Count && i < RankRows; i++)
-                SetRankRow(i, (i + 1).ToString(), top[i].name, top[i].score, top[i].uid == AuthManager.Uid, i < 3);
+                SetRankRow(i, (i + 1).ToString(), NameWithTag(top[i].name, top[i].uid), top[i].score, top[i].uid == AuthManager.Uid, i < 3);
             if (me != null && (myRank == 0 || myRank > RankRows))
-                SetRankRow(RankRows, myRank > 0 ? myRank.ToString() : "-", me.name, me.score, true, false);
+                SetRankRow(RankRows, myRank > 0 ? myRank.ToString() : "-", NameWithTag(me.name, me.uid), me.score, true, false);
         });
+    }
+
+    // 이름 + 작고 흐린 꼬리표 (#uid 앞 4글자). 이름은 CleanNickname 으로 꺾쇠를 뺐으므로 서식 태그를 써도 안전
+    // "손님 ab12cd" 같은 손님 이름은 이미 uid 가 들어 있어서 꼬리표 생략
+    static string NameWithTag(string name, string uid)
+    {
+        string tag = Leaderboard.Tag(uid);
+        if (tag == "" || name.StartsWith("손님 ")) return name;
+        return name + "<size=15><color=#FFF6DCA0> " + tag + "</color></size>";
     }
 
     void SetRankRow(int i, string no, string name, int score, bool mine, bool podium)
@@ -2309,12 +2317,17 @@ public class BugsBugsGame : MonoBehaviour
             AddOutline(rankNo[i], DeepGreen, 1.5f);
 
             rankName[i] = MakeText(row, "", 21, Cream, TextAnchor.MiddleLeft);
-            Place(rankName[i].rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(56, 1), new Vector2(160, 30));
-            rankName[i].supportRichText = false; // 이름에 서식 태그가 들어가도 그대로 글자로
+            Place(rankName[i].rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(56, 1), new Vector2(158, 30));
+            // 이름 + 꼬리표가 길면 글자를 줄여서 점수 칸과 안 겹치게
+            rankName[i].horizontalOverflow = HorizontalWrapMode.Wrap;
+            rankName[i].verticalOverflow = VerticalWrapMode.Truncate;
+            rankName[i].resizeTextForBestFit = true;
+            rankName[i].resizeTextMinSize = 12;
+            rankName[i].resizeTextMaxSize = 21;
             AddOutline(rankName[i], DeepGreen, 1.5f);
 
             rankScore[i] = MakeText(row, "", 21, Cream, TextAnchor.MiddleRight);
-            Place(rankScore[i].rectTransform, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-12, 1), new Vector2(90, 30));
+            Place(rankScore[i].rectTransform, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-12, 1), new Vector2(80, 30));
             AddOutline(rankScore[i], DeepGreen, 1.5f);
 
             row.gameObject.SetActive(false);
@@ -2344,7 +2357,7 @@ public class BugsBugsGame : MonoBehaviour
     {
         if (Leaderboard.CleanNickname(nickInput.text) == "") return;
         Leaderboard.SetNickname(nickInput.text);
-        titleNameText.text = Leaderboard.DisplayName;
+        titleNameText.text = NameWithTag(Leaderboard.DisplayName, AuthManager.Uid);
         nickPanel.SetActive(false);
         if (rankingPanel.activeSelf) ShowRanking(); // 랭킹을 보던 중이면 새 이름으로 다시 불러옴
     }

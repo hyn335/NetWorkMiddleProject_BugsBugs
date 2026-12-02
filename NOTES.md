@@ -101,6 +101,7 @@
    - 로비 아래 HOW TO PLAY(초록) 옆에 RANKING(나무색) → 나뭇잎 카드에 1~10위 (1~3위 노랑, 내 줄 밝은 띠, 10위 밖이면 맨 아래 내 순위·기록) + OK 버튼 (NAME 버튼은 사용자 요청으로 뺌)
    - 닉네임: 로그인 화면에서 필수로 입력 (Login 씬엔 Leaderboard 가 없어서 서버 이름은 Game 씬에 들어갈 때 `renamePending` 으로 맞춤). 나중에 바꾸려면 로비 왼쪽 위 이름을 누름 → NICKNAME 카드 (빈 이름은 SAVE 막힘)
    - 결과 화면 순위 표시는 안 넣기로 함 (로비만)
+   - 닉네임 중복은 **허용** (사용자 결정). 대신 랭킹·로비 이름 뒤에 작고 흐린 꼬리표 `#uid앞4글자` (`Leaderboard.Tag`, `NameWithTag`). 손님 이름("손님 ab12cd")엔 생략. 이름이 길면 Best Fit 으로 글자 줄임. 이름은 CleanNickname 으로 꺾쇠를 빼서 서식 태그(rich text) 써도 안전
    - **Firebase 규칙 `scores` 안에 `".indexOn": "score"` 추가 필요 (사용자가 콘솔에서)** — 없으면 "랭킹을 불러오지 못했어요"
    - 아직 유니티 에디터·폰에서 직접 안 돌려 봄. Leaderboard.cs.meta 는 유니티가 열 때 만듦 → 같이 커밋
    - WebGL PC 브라우저에서는 InputField 한글 조합(IME)이 잘 안 될 수 있음. 폰은 기본 키보드라 괜찮을 것

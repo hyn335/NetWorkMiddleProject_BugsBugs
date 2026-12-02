@@ -32,6 +32,9 @@ public class Leaderboard : MonoBehaviour
     // 랭킹·점수 저장에 쓰는 이름 : 닉네임을 정했으면 닉네임, 아니면 "손님 ab12cd"
     public static string DisplayName { get { string n = Nickname; return n != "" ? n : AuthManager.Name; } }
 
+    // 닉네임은 겹쳐도 됨 → 랭킹·로비에서 uid 앞 4글자를 꼬리표로 붙여 구분 (예: 벌레왕 #a1b2)
+    public static string Tag(string uid) { return uid != null && uid.Length >= 4 ? "#" + uid.Substring(0, 4) : ""; }
+
     // 앞뒤 공백·줄바꿈·따옴표·꺾쇠(서식 태그)를 빼고 최대 글자 수로 자름
     public static string CleanNickname(string s)
     {
