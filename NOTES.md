@@ -50,7 +50,8 @@
 ## 코드 구조 (`Assets/BugsBugs/Scripts`)
 - `BugsBugsGame.cs` — 카메라, 스프라이트(코드로 생성), 플레이어, 장애물(오브젝트 풀), UI 전부를 코드로 만듦. 상태: Title / Playing / Paused / Dying / Result. 최고 점수는 PlayerPrefs `BugsBugs_Best`
 - `AuthManager.cs` — 강의 코드(10강). 게스트 로그인(Firebase 익명 가입 / refreshToken 으로 같은 손님 유지). 로그인 성공 시 Game 씬으로 감. `Logout()` 은 Login 씬으로. 로그인/로그아웃 Debug.Log. **이 파일은 가능하면 건드리지 않기**
-- `ScoreSaver.cs` — 매 판 `Save(score)`: 서버의 내 기록을 먼저 읽고 더 높을 때만 `scores/{uid}` 에 `{name, score}` PUT (낮으면 "not saved" 로그). dbUrl 끝의 / 는 TrimEnd
+- `ScoreSaver.cs` — 매 판 `Save(score)`: 서버의 내 기록을 먼저 읽고 더 높을 때만 `scores/{uid}` 에 `{name, score}` PUT (낮으면 "not saved" 로그). dbUrl 끝의 / 는 TrimEnd. name 은 `Leaderboard.DisplayName` (닉네임 있으면 닉네임)
+- `Leaderboard.cs` — 랭킹. `scores.json?orderBy="score"&limitToLast=10` 로 상위 10명, 10위 밖이면 내 기록 + `startAt=내점수+1` 개수로 내 순위. 응답은 사전 모양이라 작은 JSON 파서 직접 씀. 닉네임 = PlayerPrefs `BugsBugs_Nick` (최대 8글자, 따옴표·꺾쇠 제거, 비우면 손님 이름). 닉네임 바꾸면 서버에 내 기록이 있을 때 `scores/{uid}/name` 도 바로 바꿈. BugsBugsGame.Start 가 자동으로 붙임 (ScoreSaver dbUrl)
 - `DummyAds.cs` — 11강 실습파일 (가짜 광고 SDK). OnGUI 글꼴만 주아로 바꿈 (웹 기본 글꼴엔 한글이 없음)
 - `AdStats.cs` — 11강 실습 12. 광고 횟수를 `adstats/{uid}/interstitial|rewarded` 에 기록
 - `MenuUI.cs` — 강의용 Menu 씬 (지금 안 씀)
@@ -96,11 +97,13 @@
 
 ## 남은 할 일
 1. **WebGL 다시 빌드 → web 커밋 → push** (v1.1 표시 + 광고 X 버그 수정이 배포본에 아직 없음). 씬 목록 Login → Game 순서 확인
-2. **랭킹 시스템** (사용자가 물어봐서 제안만 함, 진행 여부 답 기다리는 중):
-   - `Leaderboard.cs` 로 `scores.json?orderBy="score"&limitToLast=10` 받아오기
-   - 로비에 나무색 RANKING 버튼 → 나뭇잎 카드에 1~10위 (1~3위 노랑, 내 줄 강조, 10위 밖이면 맨 아래 내 기록)
-   - Firebase 규칙 `scores` 안에 `".indexOn": "score"` 추가 필요 (사용자가 콘솔에서)
-   - 정할 것: 닉네임 입력 넣을지 (지금은 "손님 ab12cd"), 결과 화면에 "현재 n위" 넣을지
+2. **랭킹 시스템 — 코드 완료 (2026-12-02), 확인 필요**:
+   - 로비 아래 HOW TO PLAY(초록) 옆에 RANKING(나무색) → 나뭇잎 카드에 1~10위 (1~3위 노랑, 내 줄 밝은 띠, 10위 밖이면 맨 아래 내 순위·기록) + NAME / OK 버튼
+   - 닉네임: 로비 왼쪽 위 이름을 누르거나 랭킹 카드 NAME → NICKNAME 카드 (InputField, SAVE / CANCEL)
+   - 결과 화면 순위 표시는 안 넣기로 함 (로비만)
+   - **Firebase 규칙 `scores` 안에 `".indexOn": "score"` 추가 필요 (사용자가 콘솔에서)** — 없으면 "랭킹을 불러오지 못했어요"
+   - 아직 유니티 에디터·폰에서 직접 안 돌려 봄. Leaderboard.cs.meta 는 유니티가 열 때 만듦 → 같이 커밋
+   - WebGL PC 브라우저에서는 InputField 한글 조합(IME)이 잘 안 될 수 있음. 폰은 기본 키보드라 괜찮을 것
 3. 발표 전: 덱의 QR 이 workers.dev 로 열리는지 폰으로 확인, 덱 공유 설정 (지금 나만 보기)
 4. 노션 페이지 커버·아이콘: Notion MCP 는 외부 URL 만 받음. 예전에 `web/notion/` 에 올렸던 이미지는 다시 빌드하면서 지워짐 → 직접 업로드하거나, 다시 web 에 올려 URL 로 설정
 5. (선택) 자세한 덱의 Firebase `scores` / `adstats` 화면 캡처 칸 채우기

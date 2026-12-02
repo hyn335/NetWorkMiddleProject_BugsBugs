@@ -285,6 +285,15 @@ public class BugsBugsGame : MonoBehaviour
     Sprite uiCircle;
     GameObject hud, titlePanel, resultPanel, pausePanel, howToPanel;
     Text howToButtonLabel;
+    // 랭킹 (로비의 RANKING 버튼) + 닉네임 입력
+    GameObject rankingPanel, nickPanel;
+    Text titleNameText, rankingStatusText;
+    const int RankRows = 10;
+    readonly Text[] rankNo = new Text[RankRows + 1], rankName = new Text[RankRows + 1], rankScore = new Text[RankRows + 1]; // 마지막 줄 = 10위 밖일 때 내 기록
+    readonly GameObject[] rankRow = new GameObject[RankRows + 1];
+    readonly Image[] rankHighlight = new Image[RankRows + 1];
+    int rankingRequest; // 응답이 늦게 와도 마지막 요청 것만 보여 주려고
+    InputField nickInput;
     bool howToStartsGame; // 조작 안내의 버튼이 게임을 시작하는지 (첫 판) / 그냥 닫는지 (로비에서 열었을 때)
     Text hintText;      // 조작 안내 (게임 시작 때)
     Text resultScoreLabel;
@@ -348,6 +357,8 @@ public class BugsBugsGame : MonoBehaviour
             Debug.LogWarning("AdStats 오브젝트가 씬에 없어서 자동으로 붙임 (ScoreSaver 의 dbUrl 사용)");
             gameObject.AddComponent<AdStats>().dbUrl = ScoreSaver.Instance.dbUrl;
         }
+        if (Leaderboard.Instance == null && ScoreSaver.Instance != null)
+            gameObject.AddComponent<Leaderboard>().dbUrl = ScoreSaver.Instance.dbUrl; // 랭킹도 같은 주소
     }
 
     // ================================================================= 카메라
@@ -631,9 +642,12 @@ public class BugsBugsGame : MonoBehaviour
         resultPanel.SetActive(false);
         pausePanel.SetActive(false);
         howToPanel.SetActive(false);
+        rankingPanel.SetActive(false);
+        nickPanel.SetActive(false);
         sound.SetBgmDucked(false);
         titlePanel.SetActive(true);
         titleBestText.text = "BEST " + best;
+        titleNameText.text = Leaderboard.DisplayName;
     }
 
     // 일시정지 (HUD 의 일시정지 버튼 / ESC 키). HOME 은 일시정지 화면 안에서만 → 실수로 판이 끝나지 않음
@@ -1830,6 +1844,8 @@ public class BugsBugsGame : MonoBehaviour
         BuildResult(root);
         BuildPause(root);
         BuildHowTo(root);
+        BuildRanking(root);
+        BuildNickname(root); // 랭킹 카드 위에 뜨도록 나중에 만듦
         if (isLogin) // 로그인 화면 : 로비 대신 로그인 패널을 "타이틀" 로 씀
         {
             titlePanel.SetActive(false);
@@ -2009,8 +2025,11 @@ public class BugsBugsGame : MonoBehaviour
 
         // 조작법 버튼 (로비 아래쪽). 누르면 나뭇잎 카드에 조작 설명
         Image unused;
-        var how = MakeChunkyButton(panel, "HowTo", "HOW TO PLAY", null, 24, new Vector2(230, 58), LeafGreen, () => ShowHowTo(false), out unused);
-        Place(how, new Vector2(0.5f, 0), new Vector2(0.5f, 0.5f), new Vector2(0, 110), new Vector2(230, 58));
+        var how = MakeChunkyButton(panel, "HowTo", "HOW TO PLAY", null, 22, new Vector2(210, 58), LeafGreen, () => ShowHowTo(false), out unused);
+        Place(how, new Vector2(0.5f, 0), new Vector2(0.5f, 0.5f), new Vector2(-112, 110), new Vector2(210, 58));
+        // 랭킹 버튼 (조작법 버튼 오른쪽)
+        var rank = MakeChunkyButton(panel, "Ranking", "RANKING", null, 22, new Vector2(210, 58), Wood, ShowRanking, out unused);
+        Place(rank, new Vector2(0.5f, 0), new Vector2(0.5f, 0.5f), new Vector2(112, 110), new Vector2(210, 58));
 
         // 사운드 켜기/끄기 (타이틀에서도)
         MakeSoundButton(panel, new Vector2(-12, -12));
@@ -2018,9 +2037,17 @@ public class BugsBugsGame : MonoBehaviour
         // 로그아웃 (왼쪽 위, 글자 버튼) + 로그인한 이름
         var logout = MakeChunkyButton(panel, "Logout", "LOGOUT", null, 22, new Vector2(140, 52), Wood, Logout, out unused);
         Place(logout, new Vector2(0, 1), new Vector2(0, 1), new Vector2(12, -15), new Vector2(140, 52));
-        var who = MakeText(panel, AuthManager.Name, 20, Cream, TextAnchor.MiddleLeft);
-        Place(who.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(18, -72), new Vector2(300, 28));
+        // 이름을 누르면 닉네임 바꾸기
+        var who = MakeText(panel, Leaderboard.DisplayName, 20, Cream, TextAnchor.MiddleLeft);
+        Place(who.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(18, -72), new Vector2(240, 28));
         AddOutline(who, IconBrown, 1.5f);
+        who.supportRichText = false;
+        who.raycastTarget = true;
+        var whoBtn = who.gameObject.AddComponent<Button>();
+        whoBtn.transition = Selectable.Transition.None;
+        whoBtn.onClick.AddListener(() => sound.Play(BugsSound.Sfx.Click));
+        whoBtn.onClick.AddListener(ShowNickname);
+        titleNameText = who;
 
         // 버전 (발표 자료의 버전과 같게 유지, 왼쪽 아래 작게)
         var ver = MakeText(panel, GameVersion, 20, Cream, TextAnchor.MiddleLeft);
@@ -2196,6 +2223,186 @@ public class BugsBugsGame : MonoBehaviour
         Place(logout, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -245), new Vector2(160, 52));
 
         pausePanel.SetActive(false);
+    }
+
+    // ================================================================= 랭킹 (로비 RANKING 버튼)
+    // 나뭇잎 카드에 1~10위 (1~3위 노랑, 내 줄은 밝게). 10위 밖이면 맨 아래 줄에 내 순위·기록
+    void ShowRanking()
+    {
+        rankingPanel.SetActive(true);
+        for (int i = 0; i <= RankRows; i++) rankRow[i].SetActive(false);
+        rankingStatusText.text = "불러오는 중...";
+        int req = ++rankingRequest;
+        if (Leaderboard.Instance == null) { rankingStatusText.text = "랭킹을 불러오지 못했어요"; return; }
+        Leaderboard.Instance.Load((top, me, myRank, error) =>
+        {
+            if (req != rankingRequest || rankingPanel == null || !rankingPanel.activeSelf) return; // 닫았거나 새로 연 뒤의 늦은 응답
+            if (error != null) { rankingStatusText.text = "랭킹을 불러오지 못했어요"; return; }
+            rankingStatusText.text = top.Count == 0 ? "아직 기록이 없어요" : "";
+            for (int i = 0; i < top.Count && i < RankRows; i++)
+                SetRankRow(i, (i + 1).ToString(), top[i].name, top[i].score, top[i].uid == AuthManager.Uid, i < 3);
+            if (me != null && (myRank == 0 || myRank > RankRows))
+                SetRankRow(RankRows, myRank > 0 ? myRank.ToString() : "-", me.name, me.score, true, false);
+        });
+    }
+
+    void SetRankRow(int i, string no, string name, int score, bool mine, bool podium)
+    {
+        rankRow[i].SetActive(true);
+        rankNo[i].text = no;
+        rankName[i].text = name;
+        rankScore[i].text = score.ToString();
+        Color c = podium ? AccentYellow : Cream;
+        rankNo[i].color = c;
+        rankName[i].color = c;
+        rankScore[i].color = c;
+        rankHighlight[i].enabled = mine;
+    }
+
+    void CloseRanking()
+    {
+        rankingPanel.SetActive(false);
+        rankingRequest++;
+    }
+
+    void BuildRanking(Transform root)
+    {
+        var panel = Stretch(NewRect("RankingPanel", root));
+        rankingPanel = panel.gameObject;
+        var bg = panel.gameObject.AddComponent<Image>();
+        bg.color = new Color(0.05f, 0.12f, 0.04f, 0.6f);
+
+        var card = NewRect("LeafCard", panel);
+        Place(card, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 0), new Vector2(430, 640));
+        card.gameObject.AddComponent<Image>().sprite = leafSprite;
+
+        var title = MakeText(card, "RANKING", 42, AccentYellow, TextAnchor.MiddleCenter);
+        Place(title.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(0, -95), new Vector2(400, 56));
+        AddOutline(title, new Color(0.25f, 0.15f, 0f, 1f), 3f);
+
+        for (int i = 0; i <= RankRows; i++)
+        {
+            float y = i < RankRows ? -148f - i * 32f : -148f - RankRows * 32f - 12f; // 내 기록 줄은 조금 띄움
+            var row = NewRect("Row" + (i + 1), card);
+            Place(row, new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(0, y), new Vector2(310, 30));
+            rankRow[i] = row.gameObject;
+
+            var hl = row.gameObject.AddComponent<Image>(); // 내 줄 강조 (밝은 띠)
+            hl.sprite = chunkySprite;
+            hl.type = Image.Type.Sliced;
+            hl.pixelsPerUnitMultiplier = 100f / 30f;
+            hl.color = new Color(1f, 0.97f, 0.86f, 0.3f);
+            hl.raycastTarget = false;
+            rankHighlight[i] = hl;
+
+            rankNo[i] = MakeText(row, "", 21, Cream, TextAnchor.MiddleCenter);
+            Place(rankNo[i].rectTransform, new Vector2(0, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(26, 1), new Vector2(46, 30));
+            AddOutline(rankNo[i], DeepGreen, 1.5f);
+
+            rankName[i] = MakeText(row, "", 21, Cream, TextAnchor.MiddleLeft);
+            Place(rankName[i].rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(56, 1), new Vector2(160, 30));
+            rankName[i].supportRichText = false; // 이름에 서식 태그가 들어가도 그대로 글자로
+            AddOutline(rankName[i], DeepGreen, 1.5f);
+
+            rankScore[i] = MakeText(row, "", 21, Cream, TextAnchor.MiddleRight);
+            Place(rankScore[i].rectTransform, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-12, 1), new Vector2(90, 30));
+            AddOutline(rankScore[i], DeepGreen, 1.5f);
+
+            row.gameObject.SetActive(false);
+        }
+
+        rankingStatusText = MakeText(card, "", 22, Cream, TextAnchor.MiddleCenter);
+        Place(rankingStatusText.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(0, -290), new Vector2(380, 36));
+        AddOutline(rankingStatusText, DeepGreen, 1.5f);
+
+        Image unused;
+        var nameBtn = MakeChunkyButton(card, "RankName", "NAME", null, 24, new Vector2(140, 58), Wood, ShowNickname, out unused);
+        Place(nameBtn,new Vector2(0.5f, 0), new Vector2(0.5f, 0.5f), new Vector2(-76, 72), new Vector2(140, 58));
+        var ok = MakeChunkyButton(card, "RankOk", "OK", null, 26, new Vector2(140, 58), LeafGreen, CloseRanking, out unused);
+        Place(ok, new Vector2(0.5f, 0), new Vector2(0.5f, 0.5f), new Vector2(76, 72), new Vector2(140, 58));
+
+        rankingPanel.SetActive(false);
+    }
+
+    // ================================================================= 닉네임 입력
+    // 로비 왼쪽 위 이름 / 랭킹 카드의 NAME 버튼. 비워서 저장하면 손님 이름으로 돌아감
+    void ShowNickname()
+    {
+        nickInput.text = Leaderboard.Nickname;
+        nickPanel.SetActive(true);
+    }
+
+    void SaveNickname()
+    {
+        Leaderboard.SetNickname(nickInput.text);
+        titleNameText.text = Leaderboard.DisplayName;
+        nickPanel.SetActive(false);
+        if (rankingPanel.activeSelf) ShowRanking(); // 랭킹을 보던 중이면 새 이름으로 다시 불러옴
+    }
+
+    void BuildNickname(Transform root)
+    {
+        var panel = Stretch(NewRect("NicknamePanel", root));
+        nickPanel = panel.gameObject;
+        var bg = panel.gameObject.AddComponent<Image>();
+        bg.color = new Color(0.05f, 0.12f, 0.04f, 0.6f);
+
+        var card = NewRect("LeafCard", panel);
+        Place(card, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 20), new Vector2(340, 400));
+        card.gameObject.AddComponent<Image>().sprite = leafSprite;
+
+        var title = MakeText(card, "NICKNAME", 40, AccentYellow, TextAnchor.MiddleCenter);
+        Place(title.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(0, -88), new Vector2(320, 54));
+        AddOutline(title, new Color(0.25f, 0.15f, 0f, 1f), 3f);
+
+        // 입력 칸 (크림색 도톰한 칸). 글자에는 자간 효과를 붙이지 않음 (커서 위치가 어긋남)
+        var box = NewRect("NickInput", card);
+        Place(box, new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(0, -168), new Vector2(250, 58));
+        var boxImg = box.gameObject.AddComponent<Image>();
+        boxImg.sprite = chunkySprite;
+        boxImg.type = Image.Type.Sliced;
+        boxImg.pixelsPerUnitMultiplier = 100f / 58f;
+        boxImg.color = Cream;
+
+        Text MakeInputText(string n, Color col)
+        {
+            var rt = Stretch(NewRect(n, box));
+            rt.offsetMin = new Vector2(14, 4);
+            rt.offsetMax = new Vector2(-14, 0);
+            var t = rt.gameObject.AddComponent<Text>();
+            t.font = font;
+            t.fontSize = 26;
+            t.color = col;
+            t.alignment = TextAnchor.MiddleCenter;
+            t.supportRichText = false;
+            t.horizontalOverflow = HorizontalWrapMode.Overflow;
+            t.raycastTarget = false;
+            return t;
+        }
+        var placeholder = MakeInputText("Placeholder", new Color(IconBrown.r, IconBrown.g, IconBrown.b, 0.4f));
+        placeholder.text = "이름 입력";
+        var inputText = MakeInputText("Text", IconBrown);
+
+        nickInput = box.gameObject.AddComponent<InputField>();
+        nickInput.targetGraphic = boxImg;
+        nickInput.textComponent = inputText;
+        nickInput.placeholder = placeholder;
+        nickInput.characterLimit = Leaderboard.MaxNickLength;
+        nickInput.lineType = InputField.LineType.SingleLine;
+        nickInput.caretColor = IconBrown;
+        nickInput.customCaretColor = true;
+
+        var hint = MakeText(card, "최대 " + Leaderboard.MaxNickLength + "글자 · 비우면 손님 이름", 18, Cream, TextAnchor.MiddleCenter);
+        Place(hint.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(0, -222), new Vector2(320, 26));
+        AddOutline(hint, DeepGreen, 1.5f);
+
+        Image unused;
+        var cancel = MakeChunkyButton(card, "NickCancel", "CANCEL", null, 22, new Vector2(130, 56), Wood, () => nickPanel.SetActive(false), out unused);
+        Place(cancel, new Vector2(0.5f, 0), new Vector2(0.5f, 0.5f), new Vector2(-72, 78), new Vector2(130, 56));
+        var save = MakeChunkyButton(card, "NickSave", "SAVE", null, 24, new Vector2(130, 56), LeafGreen, SaveNickname, out unused);
+        Place(save, new Vector2(0.5f, 0), new Vector2(0.5f, 0.5f), new Vector2(72, 78), new Vector2(130, 56));
+
+        nickPanel.SetActive(false);
     }
 
     // 로그아웃 : 로그인 정보를 지우고 Login 씬으로 (AuthManager 가 처리)
