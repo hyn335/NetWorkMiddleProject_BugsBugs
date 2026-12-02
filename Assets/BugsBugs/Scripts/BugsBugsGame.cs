@@ -295,6 +295,24 @@ public class BugsBugsGame : MonoBehaviour
     readonly Image[] rankHighlight = new Image[RankRows + 1];
     int rankingRequest; // 응답이 늦게 와도 마지막 요청 것만 보여 주려고
     InputField nickInput;
+
+    // ---- 맵 (상점에서 사서 바꿈, 더미 결제). product 가 null 이면 무료
+    class MapDef { public string id, name, desc, product; public BugsArt.GroundTheme theme; public Color bg; }
+    static readonly MapDef[] Maps = {
+        new MapDef { id = "forest", name = "숲",     desc = "기본 맵",        product = null,         theme = BugsArt.Forest, bg = BgColor },
+        new MapDef { id = "desert", name = "사막",   desc = "뜨거운 모래밭",   product = "map_desert", theme = BugsArt.Desert, bg = new Color32(0xF3, 0xE3, 0xBC, 0xFF) },
+        new MapDef { id = "snow",   name = "눈밭",   desc = "하얀 겨울 숲",    product = "map_snow",   theme = BugsArt.Snow,   bg = new Color32(0xF2, 0xF7, 0xFB, 0xFF) },
+        new MapDef { id = "autumn", name = "가을 숲", desc = "낙엽이 수북",     product = "map_autumn", theme = BugsArt.Autumn, bg = new Color32(0xE6, 0xC3, 0x8A, 0xFF) },
+    };
+    const string RemoveAdsId = "remove_ads";
+    readonly Dictionary<string, Sprite> groundSprites = new Dictionary<string, Sprite>(); // 맵 배경 (한 번 그린 건 재사용)
+
+    // ---- 상점
+    class ShopRow { public MapDef map; public string product; public Button btn; public Image btnImg; public Text label; public RawImage thumb; }
+    readonly List<ShopRow> shopRows = new List<ShopRow>();
+    GameObject shopPanel;
+    Text shopStatusText;
+    bool shopReadyShown; // 상점을 열었을 때 스토어가 아직 초기화 중이었으면, 준비되는 순간 가격 버튼을 켬
     bool howToStartsGame; // 조작 안내의 버튼이 게임을 시작하는지 (첫 판) / 그냥 닫는지 (로비에서 열었을 때)
     Text hintText;      // 조작 안내 (게임 시작 때)
     Text resultScoreLabel;
@@ -360,6 +378,9 @@ public class BugsBugsGame : MonoBehaviour
         }
         if (Leaderboard.Instance == null && ScoreSaver.Instance != null)
             gameObject.AddComponent<Leaderboard>().dbUrl = ScoreSaver.Instance.dbUrl; // 랭킹도 같은 주소
+        // 더미 결제 : 스토어 SDK + 아이템 지급·구매 기록
+        if (DummyStore.Instance == null) gameObject.AddComponent<DummyStore>();
+        if (Inventory.Instance == null) gameObject.AddComponent<Inventory>().dbUrl = ScoreSaver.Instance != null ? ScoreSaver.Instance.dbUrl : "";
     }
 
     // ================================================================= 카메라
@@ -575,10 +596,10 @@ public class BugsBugsGame : MonoBehaviour
     // ================================================================= 배경
     void CreateGround()
     {
-        // Ground.png 를 넣으면 그 그림으로 (위아래가 이어지는 그림이어야 자연스러움)
-        Sprite sprite = Resources.Load<Sprite>("BugsBugs/Ground");
-        if (sprite == null) sprite = BugsArt.Bake(192, 384, BugsArt.Ground, 192f); // 가로 1유닛짜리
+        var map = SelectedMap();
+        Sprite sprite = GroundSprite(map);
         groundSpriteSize = sprite.bounds.size;
+        cam.backgroundColor = map.bg;
         for (int i = 0; i < groundTiles.Length; i++)
         {
             var go = new GameObject("Ground" + i);
@@ -587,6 +608,36 @@ public class BugsBugsGame : MonoBehaviour
             sr.sortingOrder = -10;
             groundTiles[i] = go.transform;
         }
+        FitGround();
+    }
+
+    // 고른 맵 (PlayerPrefs BugsBugs_Map). 안 산 맵이면 기본 숲
+    MapDef SelectedMap()
+    {
+        string id = PlayerPrefs.GetString("BugsBugs_Map", "forest");
+        var m = System.Array.Find(Maps, x => x.id == id);
+        return m != null && Inventory.Has(m.product) ? m : Maps[0];
+    }
+
+    // 맵 배경 그림. 숲은 Resources/BugsBugs/Ground.png 가 있으면 그 그림 (위아래가 이어지는 그림이어야 자연스러움)
+    Sprite GroundSprite(MapDef m)
+    {
+        Sprite s;
+        if (groundSprites.TryGetValue(m.id, out s)) return s;
+        if (m.product == null) s = Resources.Load<Sprite>("BugsBugs/Ground");
+        if (s == null) s = BugsArt.Bake(192, 384, BugsArt.GroundOf(m.theme), 192f); // 가로 1유닛짜리
+        groundSprites[m.id] = s;
+        return s;
+    }
+
+    void ApplyMap(MapDef m)
+    {
+        PlayerPrefs.SetString("BugsBugs_Map", m.id);
+        PlayerPrefs.Save();
+        var s = GroundSprite(m);
+        foreach (var t in groundTiles) t.GetComponent<SpriteRenderer>().sprite = s;
+        groundSpriteSize = s.bounds.size;
+        cam.backgroundColor = m.bg;
         FitGround();
     }
 
@@ -645,6 +696,7 @@ public class BugsBugsGame : MonoBehaviour
         howToPanel.SetActive(false);
         rankingPanel.SetActive(false);
         nickPanel.SetActive(false);
+        shopPanel.SetActive(false);
         sound.SetBgmDucked(false);
         titlePanel.SetActive(true);
         titleBestText.text = "BEST " + best;
@@ -760,7 +812,8 @@ public class BugsBugsGame : MonoBehaviour
         playCount++;
         bool enoughPlays = playCount >= 2 && playCount % Mathf.Max(1, adEveryPlays) == 0;
         bool enoughTime = Time.realtimeSinceStartup - lastAdTime > adCooldown;
-        if (DummyAds.Instance != null && enoughPlays && enoughTime && !continuedThisRun && DummyAds.Instance.IsInterstitialReady())
+        bool noAds = Inventory.Has(RemoveAdsId); // 광고 제거를 샀으면 전면 광고 없음 (이어하기 보상형 광고는 원할 때만 보는 거라 그대로)
+        if (DummyAds.Instance != null && !noAds && enoughPlays && enoughTime && !continuedThisRun && DummyAds.Instance.IsInterstitialReady())
         {
             lastAdTime = Time.realtimeSinceStartup;
             if (AdStats.Instance != null) AdStats.Instance.Count("interstitial");
@@ -862,6 +915,7 @@ public class BugsBugsGame : MonoBehaviour
         {
             case State.Title:
                 if (isLogin) UpdateLogin();
+                if (shopPanel.activeSelf && !shopReadyShown && DummyStore.Instance != null && DummyStore.Instance.IsReady) RefreshShop();
                 var c = tapToStartText.color;
                 c.a = 0.55f + 0.45f * Mathf.Sin(Time.unscaledTime * 4f);
                 tapToStartText.color = c;
@@ -1846,6 +1900,7 @@ public class BugsBugsGame : MonoBehaviour
         BuildPause(root);
         BuildHowTo(root);
         BuildRanking(root);
+        BuildShop(root);
         BuildNickname(root); // 랭킹 카드 위에 뜨도록 나중에 만듦
         if (isLogin) // 로그인 화면 : 로비 대신 로그인 패널을 "타이틀" 로 씀
         {
@@ -2031,6 +2086,9 @@ public class BugsBugsGame : MonoBehaviour
         // 랭킹 버튼 (조작법 버튼 오른쪽)
         var rank = MakeChunkyButton(panel, "Ranking", "RANKING", null, 22, new Vector2(210, 58), Wood, ShowRanking, out unused);
         Place(rank, new Vector2(0.5f, 0), new Vector2(0.5f, 0.5f), new Vector2(112, 110), new Vector2(210, 58));
+        // 상점 버튼 (두 버튼 위 가운데, 노랑)
+        var shop = MakeChunkyButton(panel, "Shop", "SHOP", null, 24, new Vector2(210, 58), AccentYellow, ShowShop, out unused);
+        Place(shop, new Vector2(0.5f, 0), new Vector2(0.5f, 0.5f), new Vector2(0, 180), new Vector2(210, 58));
 
         // 사운드 켜기/끄기 (타이틀에서도)
         MakeSoundButton(panel, new Vector2(-12, -12));
@@ -2342,6 +2400,159 @@ public class BugsBugsGame : MonoBehaviour
         Place(ok, new Vector2(0.5f, 0), new Vector2(0.5f, 0.5f), new Vector2(0, 75), new Vector2(200, 60));
 
         rankingPanel.SetActive(false);
+    }
+
+    // ================================================================= 상점 (더미 결제)
+    // 맵 4개 (숲 무료 + 유료 3개) + 광고 제거. 결제는 DummyStore (가짜 스토어 SDK), 지급·기록은 Inventory
+    void ShowShop()
+    {
+        foreach (var r in shopRows)
+            if (r.map != null && r.thumb.texture == null) r.thumb.texture = GroundSprite(r.map).texture; // 처음 열 때 맵 그림을 그림
+        shopStatusText.text = "";
+        RefreshShop();
+        shopPanel.SetActive(true);
+    }
+
+    void RefreshShop()
+    {
+        var store = DummyStore.Instance;
+        bool ready = store != null && store.IsReady;
+        shopReadyShown = ready;
+        string selected = SelectedMap().id;
+        foreach (var r in shopRows)
+        {
+            bool owned = Inventory.Has(r.product);
+            string text; Color col; bool clickable;
+            if (!owned) { text = store != null ? store.PriceText(r.product) : "-"; col = AccentYellow; clickable = ready; }      // 안 삼 : 가격
+            else if (r.map == null) { text = "구매 완료"; col = new Color(0.72f, 0.74f, 0.66f, 1f); clickable = false; }     // 광고 제거 삼
+            else if (r.map.id == selected) { text = "사용 중"; col = new Color(0.72f, 0.74f, 0.66f, 1f); clickable = false; } // 지금 쓰는 맵
+            else { text = "사용"; col = LeafGreen; clickable = true; }                                                        // 산 맵 : 바꾸기
+            r.label.text = text;
+            r.btnImg.color = col;
+            r.btn.interactable = clickable;
+        }
+    }
+
+    void OnShopRow(ShopRow r)
+    {
+        if (Inventory.Has(r.product))
+        {
+            if (r.map != null) { ApplyMap(r.map); shopStatusText.text = r.map.name + " 맵으로 바꿨어요"; }
+            RefreshShop();
+            return;
+        }
+        var store = DummyStore.Instance;
+        if (store == null || !store.IsReady) { shopStatusText.text = "스토어 연결 중이에요"; return; }
+        shopStatusText.text = "";
+        store.Purchase(r.product, result =>
+        {
+            switch (result.status)
+            {
+                case PurchaseStatus.Success:
+                    if (Inventory.Instance != null) Inventory.Instance.Grant(result);
+                    if (r.map != null) ApplyMap(r.map); // 산 맵은 바로 적용
+                    shopStatusText.text = "구매 완료!";
+                    sound.Play(BugsSound.Sfx.Start);
+                    break;
+                case PurchaseStatus.AlreadyOwned:   // 스토어엔 있는데 게임엔 없음 (기기 데이터 삭제 등) → 복원
+                    if (Inventory.Instance != null) Inventory.Instance.RestoreFrom(new List<string> { r.product });
+                    shopStatusText.text = "이미 산 상품이라 복원했어요";
+                    break;
+                case PurchaseStatus.Cancelled: shopStatusText.text = "결제를 취소했어요"; break;
+                default: shopStatusText.text = "결제 실패 : " + result.message; break;
+            }
+            RefreshShop();
+        });
+    }
+
+    void RestorePurchases()
+    {
+        var store = DummyStore.Instance;
+        if (store == null || !store.IsReady || Inventory.Instance == null) { shopStatusText.text = "스토어 연결 중이에요"; return; }
+        int n = Inventory.Instance.RestoreFrom(store.Restore());
+        shopStatusText.text = n > 0 ? n + "개를 복원했어요" : "복원할 구매가 없어요";
+        RefreshShop();
+    }
+
+    void BuildShop(Transform root)
+    {
+        var panel = Stretch(NewRect("ShopPanel", root));
+        shopPanel = panel.gameObject;
+        var bg = panel.gameObject.AddComponent<Image>();
+        bg.color = new Color(0.05f, 0.12f, 0.04f, 0.6f);
+
+        var card = NewRect("LeafCard", panel);
+        Place(card, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 0), new Vector2(430, 660));
+        card.gameObject.AddComponent<Image>().sprite = leafSprite;
+
+        var title = MakeText(card, "SHOP", 42, AccentYellow, TextAnchor.MiddleCenter);
+        Place(title.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(0, -95), new Vector2(400, 56));
+        AddOutline(title, new Color(0.25f, 0.15f, 0f, 1f), 3f);
+
+        for (int i = 0; i < Maps.Length; i++)
+            ShopRowUI(card, -160f - i * 72f, Maps[i], Maps[i].product, Maps[i].name, Maps[i].desc);
+        ShopRowUI(card, -160f - Maps.Length * 72f - 8f, null, RemoveAdsId, "광고 제거", "판 사이 광고가 안 나와요");
+
+        shopStatusText = MakeText(card, "", 20, Cream, TextAnchor.MiddleCenter);
+        Place(shopStatusText.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(0, -522), new Vector2(380, 28));
+        AddOutline(shopStatusText, DeepGreen, 1.5f);
+
+        Image unused;
+        var restore = MakeChunkyButton(card, "Restore", "복원", null, 24, new Vector2(140, 58), Wood, RestorePurchases, out unused);
+        Place(restore, new Vector2(0.5f, 0), new Vector2(0.5f, 0.5f), new Vector2(-76, 72), new Vector2(140, 58));
+        var ok = MakeChunkyButton(card, "ShopOk", "OK", null, 28, new Vector2(140, 58), LeafGreen, () => shopPanel.SetActive(false), out unused);
+        Place(ok, new Vector2(0.5f, 0), new Vector2(0.5f, 0.5f), new Vector2(76, 72), new Vector2(140, 58));
+
+        shopPanel.SetActive(false);
+    }
+
+    // 상점 한 줄 : 왼쪽 그림 (맵 미리보기 / 광고 제거 표시) + 이름·설명 + 오른쪽 버튼 (가격 / 사용 / 사용 중 / 구매 완료)
+    void ShopRowUI(Transform card, float y, MapDef map, string product, string title, string desc)
+    {
+        var row = NewRect("ShopRow", card);
+        Place(row, new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(0, y), new Vector2(330, 64));
+        var r = new ShopRow { map = map, product = product };
+
+        // 둥근 네모 그림 (맵은 배경 그림 윗부분을 잘라서 보여 줌)
+        var frame = NewRect("Thumb", row);
+        Place(frame, new Vector2(0, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(30, 0), new Vector2(54, 54));
+        var frameImg = frame.gameObject.AddComponent<Image>();
+        frameImg.sprite = chunkySprite;
+        frameImg.type = Image.Type.Sliced;
+        frameImg.pixelsPerUnitMultiplier = 100f / 54f;
+        frameImg.raycastTarget = false;
+        if (map != null)
+        {
+            frame.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+            var thumb = Stretch(NewRect("Map", frame)).gameObject.AddComponent<RawImage>();
+            thumb.uvRect = new Rect(0f, 0f, 1f, 0.5f); // 세로로 긴 그림의 아래 절반 = 정사각형
+            thumb.raycastTarget = false;
+            r.thumb = thumb;
+        }
+        else
+        {
+            frameImg.color = Wood;
+            var ad = MakeText(frame, "NO\nAD", 15, Cream, TextAnchor.MiddleCenter);
+            Stretch(ad.rectTransform);
+            ad.lineSpacing = 0.85f;
+            AddOutline(ad, IconBrown, 1.5f);
+        }
+
+        var n = MakeText(row, title, 22, Cream, TextAnchor.MiddleLeft);
+        Place(n.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(66, 10), new Vector2(140, 30));
+        AddOutline(n, DeepGreen, 1.5f);
+        var d = MakeText(row, desc, 14, new Color(1f, 0.97f, 0.86f, 0.85f), TextAnchor.MiddleLeft);
+        Place(d.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(66, -14), new Vector2(150, 20));
+        AddOutline(d, DeepGreen, 1f);
+
+        Image unused;
+        var b = MakeChunkyButton(row, "Buy", "-", null, 20, new Vector2(116, 48), AccentYellow, () => OnShopRow(r), out unused);
+        Place(b, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-4, 0), new Vector2(116, 48));
+        r.btn = b.GetComponent<Button>();
+        r.btnImg = b.GetComponent<Image>();
+        r.label = b.GetComponentInChildren<Text>();
+        var cb = r.btn.colors; cb.disabledColor = Color.white; r.btn.colors = cb; // 회색은 직접 칠함
+        shopRows.Add(r);
     }
 
     // ================================================================= 닉네임 입력

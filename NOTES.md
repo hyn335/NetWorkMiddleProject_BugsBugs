@@ -81,6 +81,15 @@
 - 광고 X 버튼과 일시정지 버튼이 같은 자리라 광고를 닫으면 일시정지되던 버그 → 광고가 닫힌 뒤 0.5초 동안 일시정지 막음 (`pauseBlockUntil`, 988ab9f)
 - Firebase 규칙에 `adstats` 블록은 사용자가 콘솔에서 추가함
 
+## 더미 결제 (2026-12-02 추가)
+- `DummyStore.cs` — 가짜 결제 SDK (DummyAds 와 같은 방식, 없으면 BugsBugsGame.Start 가 자동으로 붙임). 초기화(0.5초) → `Purchase(id, 콜백)` → OnGUI 결제 시트 (아래에서 올라온 흰 시트, 상품·가격·"테스트 카드", 취소/결제) → "결제 중..." → 결과 Success / Cancelled / Failed / AlreadyOwned + 영수증 번호 `TX-…`. 비소모성은 스토어 "계정"(PlayerPrefs `DummyStore_Owned`)이 기억 → `Restore()`. Inspector: `failRate` (실패 확률 테스트), 우클릭 "구매 기록 지우기 (테스트)". 가격 표시는 "1,200원" (₩ 기호는 주아 폰트에 없을 수 있어서)
+- 상품 (모두 비소모성): `map_desert` / `map_snow` / `map_autumn` 각 1,200원, `remove_ads` 3,300원
+- `Inventory.cs` — 게임이 가진 아이템 (PlayerPrefs `BugsBugs_Owned`). 결제 성공 → `Grant` (지급 + Firebase `purchases/{uid}/{영수증}` 에 `{product, price, time(서버 시각)}`), 복원 → `RestoreFrom` (기록 안 남김). 스토어 = 돈, 게임 = 아이템으로 나눔
+- 맵: `BugsArt.GroundTheme` (숲 Forest / 사막 Desert / 눈밭 Snow / 가을 숲 Autumn) — 같은 바닥 그림 함수에 색만 다르게. 고른 맵 PlayerPrefs `BugsBugs_Map` (안 산 맵이면 숲). 카메라 바탕색도 맵마다
+- 로비: 노란 SHOP 버튼 (HOW TO PLAY / RANKING 위 가운데) → 나뭇잎 카드: 맵 4줄 (미리보기 그림 + 이름·설명 + 가격 / 사용 / 사용 중) + 광고 제거 줄 (구매 완료) + 상태 글자 + 복원 / OK. 산 맵은 바로 적용
+- 광고 제거 = **전면 광고만** 없앰 (AfterGameOver). 이어하기 보상형 광고는 원할 때 보는 거라 그대로
+- **Firebase 규칙에 `purchases` 추가 필요** (adstats 와 같은 모양) — 없으면 구매 기록만 안 남고 게임은 정상
+
 ## 발표 자료 / 노션 (claude.ai)
 - 중간 발표 덱: https://claude.ai/artifact/BmyobsAHV2L38H5621s85o
 - 11강 발표 덱 (자세한 버전, 11장→ 사용자가 과제 체크 슬라이드 지움): https://claude.ai/artifact/YFC96RgZNawg3Lx361uuRv
