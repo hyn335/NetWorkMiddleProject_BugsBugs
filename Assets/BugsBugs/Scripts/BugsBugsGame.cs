@@ -2325,16 +2325,14 @@ public class BugsBugsGame : MonoBehaviour
         AddOutline(rankingStatusText, DeepGreen, 1.5f);
 
         Image unused;
-        var nameBtn = MakeChunkyButton(card, "RankName", "NAME", null, 24, new Vector2(140, 58), Wood, ShowNickname, out unused);
-        Place(nameBtn,new Vector2(0.5f, 0), new Vector2(0.5f, 0.5f), new Vector2(-76, 72), new Vector2(140, 58));
-        var ok = MakeChunkyButton(card, "RankOk", "OK", null, 26, new Vector2(140, 58), LeafGreen, CloseRanking, out unused);
-        Place(ok, new Vector2(0.5f, 0), new Vector2(0.5f, 0.5f), new Vector2(76, 72), new Vector2(140, 58));
+        var ok = MakeChunkyButton(card, "RankOk", "OK", null, 28, new Vector2(200, 60), LeafGreen, CloseRanking, out unused);
+        Place(ok, new Vector2(0.5f, 0), new Vector2(0.5f, 0.5f), new Vector2(0, 75), new Vector2(200, 60));
 
         rankingPanel.SetActive(false);
     }
 
     // ================================================================= 닉네임 입력
-    // 로비 왼쪽 위 이름 / 랭킹 카드의 NAME 버튼. 빈 이름은 저장 못 함 (로그인 때도 필수)
+    // 로비 왼쪽 위 이름을 누르면 열림. 빈 이름은 저장 못 함 (로그인 때도 필수)
     void ShowNickname()
     {
         nickInput.text = Leaderboard.Nickname;
