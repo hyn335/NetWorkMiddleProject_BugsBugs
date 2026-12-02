@@ -17,7 +17,14 @@ public class Leaderboard : MonoBehaviour
 
     public class Entry { public string uid, name; public int score; }
 
+    static bool renamePending;                      // 로그인 화면에서 닉네임을 정함 → Game 씬에서 서버 이름 맞추기
+
     void Awake() { Instance = this; }
+
+    void Start()
+    {
+        if (renamePending && AuthManager.Uid != "") { renamePending = false; StartCoroutine(RenameCo(DisplayName)); }
+    }
 
     // ----------------------------------------------------------------- 닉네임
     public static string Nickname { get { return PlayerPrefs.GetString(NickKey, ""); } }
@@ -47,6 +54,7 @@ public class Leaderboard : MonoBehaviour
         PlayerPrefs.Save();
         Debug.Log("nickname " + DisplayName);
         if (Instance != null && AuthManager.Uid != "") Instance.StartCoroutine(Instance.RenameCo(DisplayName));
+        else renamePending = true;                  // 로그인 전 (Login 씬) → Game 씬에서 Start 가 처리
     }
 
     IEnumerator RenameCo(string name)

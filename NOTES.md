@@ -71,7 +71,7 @@
 ## 10강 — 로그인 + 점수 저장
 - 로그인 성공 시 Menu 대신 Game 씬으로 감 (강의 과제의 "Menu 에 손님 번호" 역할은 로비 왼쪽 위 손님 이름)
 - 로비 왼쪽 위 LOGOUT + 손님 이름, 일시정지 화면 카드 아래 LOGOUT → `AuthManager.Logout()`
-- **로그인 화면 꾸미기**: Login 씬이 열리면(처음 + 로그아웃으로 돌아올 때, sceneLoaded) BugsBugsGame 을 "로그인 모드"(isLogin)로 하나 만들어 로비와 같은 숲 바닥·걷는 무당벌레·노란 로고 + 초록 **GUEST LOGIN 버튼 하나** + 상태 글자 + 사운드 버튼 + 버전을 보여줌 (나뭇잎 카드·WELCOME·안내 문구는 사용자가 어색하다/잎자루 거슬린다 해서 뺌). 씬의 원래 TMP 로그인 UI 는 Canvas 만 꺼서 숨김 (statusText 는 AuthManager 가 계속 씀 → UpdateLogin 이 따라 보여 주고 "로그인 중" 동안 버튼 막음). 로그인 모드 오브젝트는 게임 싱글톤(instance)과 따로라 Game 씬과 안 부딪힘
+- **로그인 화면 꾸미기**: Login 씬이 열리면(처음 + 로그아웃으로 돌아올 때, sceneLoaded) BugsBugsGame 을 "로그인 모드"(isLogin)로 하나 만들어 로비와 같은 숲 바닥·걷는 무당벌레·노란 로고 + **닉네임 입력 칸 + 초록 START 버튼** (닉네임 필수: 비어 있으면 START 회색 + "닉네임을 입력하고 시작하세요". 누르면 닉네임 저장 후 AuthManager.GuestLogin — 강의 코드는 그대로. 전에 정한 닉네임이 미리 채워짐) + 상태 글자 + 사운드 버튼 + 버전을 보여줌 (나뭇잎 카드·WELCOME·안내 문구는 사용자가 어색하다/잎자루 거슬린다 해서 뺌). 씬의 원래 TMP 로그인 UI 는 Canvas 만 꺼서 숨김 (statusText 는 AuthManager 가 계속 씀 → UpdateLogin 이 따라 보여 주고 "로그인 중" 동안 버튼 막음). 로그인 모드 오브젝트는 게임 싱글톤(instance)과 따로라 Game 씬과 안 부딪힘
 
 ## 11강 — 광고 (DummyAds)
 - 씬에 DummyAds / AdStats 오브젝트가 없으면 BugsBugsGame.Start 가 자기 오브젝트에 자동으로 붙임 (AdStats 는 ScoreSaver 의 dbUrl 사용)
@@ -99,7 +99,7 @@
 1. **WebGL 다시 빌드 → web 커밋 → push** (v1.1 표시 + 광고 X 버그 수정이 배포본에 아직 없음). 씬 목록 Login → Game 순서 확인
 2. **랭킹 시스템 — 코드 완료 (2026-12-02), 확인 필요**:
    - 로비 아래 HOW TO PLAY(초록) 옆에 RANKING(나무색) → 나뭇잎 카드에 1~10위 (1~3위 노랑, 내 줄 밝은 띠, 10위 밖이면 맨 아래 내 순위·기록) + NAME / OK 버튼
-   - 닉네임: 로비 왼쪽 위 이름을 누르거나 랭킹 카드 NAME → NICKNAME 카드 (InputField, SAVE / CANCEL)
+   - 닉네임: 로그인 화면에서 필수로 입력 (Login 씬엔 Leaderboard 가 없어서 서버 이름은 Game 씬에 들어갈 때 `renamePending` 으로 맞춤). 나중에 바꾸려면 로비 왼쪽 위 이름이나 랭킹 카드 NAME → NICKNAME 카드 (빈 이름은 SAVE 막힘)
    - 결과 화면 순위 표시는 안 넣기로 함 (로비만)
    - **Firebase 규칙 `scores` 안에 `".indexOn": "score"` 추가 필요 (사용자가 콘솔에서)** — 없으면 "랭킹을 불러오지 못했어요"
    - 아직 유니티 에디터·폰에서 직접 안 돌려 봄. Leaderboard.cs.meta 는 유니티가 열 때 만듦 → 같이 커밋

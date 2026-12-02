@@ -40,6 +40,7 @@ public class BugsBugsGame : MonoBehaviour
     TMPro.TMP_Text authStatus;  // AuthManager 가 쓰는 상태 글자 (씬의 원래 UI, 숨겨 둠)
     Text loginStatusText;
     Button loginButton;
+    InputField loginNickInput; // 로그인 화면의 닉네임 칸 (비어 있으면 START 가 안 눌림)
 
     static void OnSceneLoaded(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode)
     {
@@ -2056,7 +2057,7 @@ public class BugsBugsGame : MonoBehaviour
     }
 
     // ================================================================= 로그인 화면 (Login 씬)
-    // 로비와 같은 숲 바닥 + 걷는 무당벌레 + 노란 로고, 아래에 나뭇잎 카드와 GUEST LOGIN 버튼.
+    // 로비와 같은 숲 바닥 + 걷는 무당벌레 + 노란 로고, 아래에 닉네임 칸과 START 버튼 (누르면 게스트 로그인).
     // 로그인 자체는 강의 코드 AuthManager.GuestLogin() 이 그대로 함 (상태 글자도 AuthManager 의 statusText 를 따라 보여 줌)
     GameObject BuildLogin(Transform root)
     {
@@ -2074,15 +2075,17 @@ public class BugsBugsGame : MonoBehaviour
         Place(title.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 150), new Vector2(460, 120));
         AddOutline(title, new Color(0.25f, 0.15f, 0f, 1f), 4f);
 
-        // 로그인 버튼 하나만 (로비의 TAP TO START 자리)
+        // 닉네임 입력 칸 + START (닉네임을 넣어야 눌림). 전에 정한 닉네임이 있으면 미리 채움
+        loginNickInput = MakeNickInput(panel, new Vector2(0.5f, 0.5f), new Vector2(0, -35));
+        loginNickInput.text = Leaderboard.Nickname;
         Image unused;
-        var btn = MakeChunkyButton(panel, "GuestLogin", "GUEST LOGIN", iconPlay, 30, new Vector2(290, 74), LeafGreen, OnLoginButton, out unused);
-        Place(btn, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -60), new Vector2(290, 74));
+        var btn = MakeChunkyButton(panel, "Start", "START", iconPlay, 30, new Vector2(250, 70), LeafGreen, OnLoginButton, out unused);
+        Place(btn, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -115), new Vector2(250, 70));
         loginButton = btn.GetComponent<Button>();
 
-        // 상태 (로그인 중... / 오류)
+        // 상태 (닉네임 안내 / 로그인 중... / 오류)
         loginStatusText = MakeText(panel, "", 22, Cream, TextAnchor.MiddleCenter);
-        Place(loginStatusText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -130), new Vector2(460, 40));
+        Place(loginStatusText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -180), new Vector2(460, 40));
         AddOutline(loginStatusText, IconBrown, 2f);
 
         MakeSoundButton(panel, new Vector2(-12, -12));
@@ -2097,19 +2100,25 @@ public class BugsBugsGame : MonoBehaviour
     void OnLoginButton()
     {
         if (auth == null) { Debug.LogWarning("AuthManager 가 없음"); return; }
+        if (Leaderboard.CleanNickname(loginNickInput.text) == "") return;
+        Leaderboard.SetNickname(loginNickInput.text); // 기기에 저장 → Game 씬에 들어가면 서버 기록 이름도 맞춤
         sound.Play(BugsSound.Sfx.Start);
-        auth.GuestLogin();
+        auth.GuestLogin();                            // 실제 로그인은 강의 코드 그대로 (Firebase 익명 로그인)
     }
 
-    // AuthManager 의 상태 글자를 따라 보여 주고, 로그인 중에는 버튼을 막음 (두 번 눌러 요청이 두 번 가지 않게)
+    // AuthManager 의 상태 글자를 따라 보여 주고, 로그인 중이거나 닉네임이 비어 있으면 버튼을 막음
     void UpdateLogin()
     {
         string s = authStatus != null ? authStatus.text : "";
         if (s == "Login") s = "";                        // 씬에 처음 적혀 있던 글자
         bool busy = s.StartsWith("로그인 중");
         if (busy) s = "로그인 중" + new string('.', 1 + (int)(Time.unscaledTime * 3f) % 3);
+        bool hasNick = Leaderboard.CleanNickname(loginNickInput.text) != "";
+        if (s == "" && !hasNick) s = "닉네임을 입력하고 시작하세요";
         if (loginStatusText.text != s) loginStatusText.text = s;
-        if (loginButton != null && loginButton.interactable == busy) loginButton.interactable = !busy;
+        bool canStart = !busy && hasNick;
+        if (loginButton != null && loginButton.interactable != canStart) loginButton.interactable = canStart;
+        if (loginNickInput.interactable == busy) loginNickInput.interactable = !busy;
     }
 
     // 빌드를 새로 올릴 때마다 올려 주면, 폰 화면에서 최신 빌드인지 바로 확인 가능
@@ -2325,15 +2334,17 @@ public class BugsBugsGame : MonoBehaviour
     }
 
     // ================================================================= 닉네임 입력
-    // 로비 왼쪽 위 이름 / 랭킹 카드의 NAME 버튼. 비워서 저장하면 손님 이름으로 돌아감
+    // 로비 왼쪽 위 이름 / 랭킹 카드의 NAME 버튼. 빈 이름은 저장 못 함 (로그인 때도 필수)
     void ShowNickname()
     {
         nickInput.text = Leaderboard.Nickname;
+        nickInput.onValueChanged.Invoke(nickInput.text); // SAVE 버튼 켜기/끄기 맞춤
         nickPanel.SetActive(true);
     }
 
     void SaveNickname()
     {
+        if (Leaderboard.CleanNickname(nickInput.text) == "") return;
         Leaderboard.SetNickname(nickInput.text);
         titleNameText.text = Leaderboard.DisplayName;
         nickPanel.SetActive(false);
@@ -2355,9 +2366,28 @@ public class BugsBugsGame : MonoBehaviour
         Place(title.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(0, -88), new Vector2(320, 54));
         AddOutline(title, new Color(0.25f, 0.15f, 0f, 1f), 3f);
 
-        // 입력 칸 (크림색 도톰한 칸). 글자에는 자간 효과를 붙이지 않음 (커서 위치가 어긋남)
-        var box = NewRect("NickInput", card);
-        Place(box, new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(0, -168), new Vector2(250, 58));
+        nickInput = MakeNickInput(card, new Vector2(0.5f, 1), new Vector2(0, -168));
+
+        var hint = MakeText(card, "최대 " + Leaderboard.MaxNickLength + "글자", 18, Cream, TextAnchor.MiddleCenter);
+        Place(hint.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(0, -222), new Vector2(320, 26));
+        AddOutline(hint, DeepGreen, 1.5f);
+
+        Image unused;
+        var cancel = MakeChunkyButton(card, "NickCancel", "CANCEL", null, 22, new Vector2(130, 56), Wood, () => nickPanel.SetActive(false), out unused);
+        Place(cancel, new Vector2(0.5f, 0), new Vector2(0.5f, 0.5f), new Vector2(-72, 78), new Vector2(130, 56));
+        var save = MakeChunkyButton(card, "NickSave", "SAVE", null, 24, new Vector2(130, 56), LeafGreen, SaveNickname, out unused);
+        Place(save, new Vector2(0.5f, 0), new Vector2(0.5f, 0.5f), new Vector2(72, 78), new Vector2(130, 56));
+        var saveBtn = save.GetComponent<Button>();
+        nickInput.onValueChanged.AddListener(v => saveBtn.interactable = Leaderboard.CleanNickname(v) != ""); // 빈 이름은 저장 못 함
+
+        nickPanel.SetActive(false);
+    }
+
+    // 닉네임 입력 칸 (크림색 도톰한 칸, 로그인 화면·닉네임 카드 공용). 글자에는 자간 효과를 붙이지 않음 (커서 위치가 어긋남)
+    InputField MakeNickInput(Transform parent, Vector2 anchor, Vector2 pos)
+    {
+        var box = NewRect("NickInput", parent);
+        Place(box, anchor, new Vector2(0.5f, 0.5f), pos, new Vector2(250, 58));
         var boxImg = box.gameObject.AddComponent<Image>();
         boxImg.sprite = chunkySprite;
         boxImg.type = Image.Type.Sliced;
@@ -2380,29 +2410,18 @@ public class BugsBugsGame : MonoBehaviour
             return t;
         }
         var placeholder = MakeInputText("Placeholder", new Color(IconBrown.r, IconBrown.g, IconBrown.b, 0.4f));
-        placeholder.text = "이름 입력";
+        placeholder.text = "닉네임 입력";
         var inputText = MakeInputText("Text", IconBrown);
 
-        nickInput = box.gameObject.AddComponent<InputField>();
-        nickInput.targetGraphic = boxImg;
-        nickInput.textComponent = inputText;
-        nickInput.placeholder = placeholder;
-        nickInput.characterLimit = Leaderboard.MaxNickLength;
-        nickInput.lineType = InputField.LineType.SingleLine;
-        nickInput.caretColor = IconBrown;
-        nickInput.customCaretColor = true;
-
-        var hint = MakeText(card, "최대 " + Leaderboard.MaxNickLength + "글자 · 비우면 손님 이름", 18, Cream, TextAnchor.MiddleCenter);
-        Place(hint.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(0, -222), new Vector2(320, 26));
-        AddOutline(hint, DeepGreen, 1.5f);
-
-        Image unused;
-        var cancel = MakeChunkyButton(card, "NickCancel", "CANCEL", null, 22, new Vector2(130, 56), Wood, () => nickPanel.SetActive(false), out unused);
-        Place(cancel, new Vector2(0.5f, 0), new Vector2(0.5f, 0.5f), new Vector2(-72, 78), new Vector2(130, 56));
-        var save = MakeChunkyButton(card, "NickSave", "SAVE", null, 24, new Vector2(130, 56), LeafGreen, SaveNickname, out unused);
-        Place(save, new Vector2(0.5f, 0), new Vector2(0.5f, 0.5f), new Vector2(72, 78), new Vector2(130, 56));
-
-        nickPanel.SetActive(false);
+        var input = box.gameObject.AddComponent<InputField>();
+        input.targetGraphic = boxImg;
+        input.textComponent = inputText;
+        input.placeholder = placeholder;
+        input.characterLimit = Leaderboard.MaxNickLength;
+        input.lineType = InputField.LineType.SingleLine;
+        input.caretColor = IconBrown;
+        input.customCaretColor = true;
+        return input;
     }
 
     // 로그아웃 : 로그인 정보를 지우고 Login 씬으로 (AuthManager 가 처리)
