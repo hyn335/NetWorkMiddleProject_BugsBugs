@@ -415,7 +415,24 @@ public class BugsBugsGame : MonoBehaviour
             };
         }
         DummyIAP.OnChanged = OnIapChanged;                                   // 코인·보유 상품이 바뀌면 (대기 결제가 나중에 끝날 때 포함) 화면 갱신
+        StartIapInit();
+    }
+
+    float iapInitTime;  // 마지막으로 초기화를 시작한 시각 (오래 걸리면 실패로 보고 다시 시도)
+    const float IapTimeout = 5f;
+
+    void StartIapInit()
+    {
+        iapInitTime = Time.unscaledTime;
         DummyIAP.Init(AuthManager.Uid, AuthManager.IdToken, OnIapReady);      // 서버에서 코인과 보유 상품을 읽어 옴 (구매 복원)
+    }
+
+    // 상점이 열려 있는데 스토어가 준비 안 됐으면 이유를 보여 줌. 실패한 채로 상점을 다시 열면 초기화를 다시 시도
+    void UpdateShopStatus()
+    {
+        if (!shopPanel.activeSelf || DummyIAP.IsReady) return;
+        string s = Time.unscaledTime - iapInitTime < IapTimeout ? "스토어 연결 중..." : "스토어에 연결하지 못했어요. 상점을 다시 열어 주세요";
+        if (shopStatusText.text != s) shopStatusText.text = s;
     }
 
     void OnDestroy()
@@ -428,6 +445,7 @@ public class BugsBugsGame : MonoBehaviour
     {
         var m = SelectedMap();
         if (m != Maps[0]) ApplyMap(m);
+        if (shopStatusText != null && shopStatusText.text.StartsWith("스토어")) shopStatusText.text = ""; // "연결 중" 안내 지우기
         OnIapChanged();
     }
 
@@ -1099,6 +1117,7 @@ public class BugsBugsGame : MonoBehaviour
         {
             case State.Title:
                 if (isLogin) UpdateLogin();
+                else UpdateShopStatus();
                 titlePlayButton.localScale = Vector3.one * (1f + 0.035f * Mathf.Sin(Time.unscaledTime * 4f)); // PLAY 버튼 두근두근
                 // 타이틀 무당벌레 : 제자리에서 걷듯 다리를 움직이며 살랑
                 titleBug.sprite = playerFrames[BugsArt.WalkCycle[(int)(Time.unscaledTime * 8f) % 4]];
@@ -2598,6 +2617,7 @@ public class BugsBugsGame : MonoBehaviour
         foreach (var r in shopRows)
             if (r.map != null && r.thumb.texture == null) r.thumb.texture = GroundSprite(r.map).texture; // 처음 열 때 맵 그림을 그림
         shopStatusText.text = "";
+        if (!DummyIAP.IsReady && Time.unscaledTime - iapInitTime >= IapTimeout) StartIapInit(); // 전에 실패했으면 다시 시도
         RefreshShop();
         shopPanel.SetActive(true);
     }
@@ -2614,7 +2634,7 @@ public class BugsBugsGame : MonoBehaviour
             bool consumable = p != null && p.type == ProductType.Consumable;
             bool owned = !consumable && Owns(r.product);
             string text; Color col; bool clickable;
-            if (!owned) { text = price; col = AccentYellow; clickable = ready; }                                              // 안 삼 / 코인 : 가격
+            if (!owned) { text = price; col = ready ? AccentYellow : new Color(0.72f, 0.74f, 0.66f, 1f); clickable = ready; } // 안 삼 / 코인 : 가격 (스토어 준비 전엔 회색)
             else if (r.map == null) { text = "구매 완료"; col = new Color(0.72f, 0.74f, 0.66f, 1f); clickable = false; }     // 광고 제거 삼
             else if (r.map.id == selected) { text = "사용 중"; col = new Color(0.72f, 0.74f, 0.66f, 1f); clickable = false; } // 지금 쓰는 맵
             else { text = "사용"; col = LeafGreen; clickable = true; }                                                        // 산 맵 : 바꾸기
@@ -2655,17 +2675,6 @@ public class BugsBugsGame : MonoBehaviour
         RefreshShop();
     }
 
-    // 복원 : 서버의 구매 기록과 코인을 다시 읽어 옴 (DummyIAP 초기화를 한 번 더)
-    void RestorePurchases()
-    {
-        shopStatusText.text = "서버에서 불러오는 중...";
-        RefreshShop();
-        DummyIAP.Init(AuthManager.Uid, AuthManager.IdToken, () =>
-        {
-            OnIapReady();
-            if (shopStatusText != null) shopStatusText.text = "구매 기록을 다시 불러왔어요";
-        });
-    }
 
     void BuildShop(Transform root)
     {
@@ -2692,10 +2701,9 @@ public class BugsBugsGame : MonoBehaviour
         AddOutline(shopStatusText, DeepGreen, 1.5f);
 
         Image unused;
-        var restore = MakeChunkyButton(card, "Restore", "복원", null, 24, new Vector2(140, 58), Wood, RestorePurchases, out unused);
-        Place(restore, new Vector2(0.5f, 0), new Vector2(0.5f, 0.5f), new Vector2(-76, 72), new Vector2(140, 58));
-        var ok = MakeChunkyButton(card, "ShopOk", "OK", null, 28, new Vector2(140, 58), LeafGreen, () => shopPanel.SetActive(false), out unused);
-        Place(ok, new Vector2(0.5f, 0), new Vector2(0.5f, 0.5f), new Vector2(76, 72), new Vector2(140, 58));
+        // 복원 버튼은 뺌 : DummyIAP 가 들어올 때마다 서버에서 자동 복원하고, 게스트 계정은 브라우저마다 달라서 따로 되살릴 것이 없음
+        var ok = MakeChunkyButton(card, "ShopOk", "OK", null, 28, new Vector2(200, 60), LeafGreen, () => shopPanel.SetActive(false), out unused);
+        Place(ok, new Vector2(0.5f, 0), new Vector2(0.5f, 0.5f), new Vector2(0, 72), new Vector2(200, 60));
 
         shopPanel.SetActive(false);
     }

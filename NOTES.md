@@ -85,7 +85,8 @@
 - 처음엔 직접 만든 `DummyStore.cs` + `Inventory.cs` (기기 저장) 였는데, 13강 과제에 맞춰 **수업 배포 모듈 `DummyIAP.cs` 로 교체하고 둘은 지움** (결제 모듈이 두 개가 되지 않게). DummyIAP.cs 는 받은 파일 그대로 (고치지 않음)
 - DummyIAP 는 BugsBugsGame.Start 가 없으면 **따로 오브젝트 "DummyIAP"** 를 만들어 붙임 (DontDestroyOnLoad 라 게임 오브젝트에 붙이면 안 됨). dbUrl = ScoreSaver 주소, 상품 목록도 코드에서 넣음. Start 마다 `DummyIAP.Init(uid, idToken, OnIapReady)` → 서버의 코인·보유 상품 읽기 (= 구매 복원, 계정 기준). `OnChanged = OnIapChanged`, OnDestroy 에서 null
 - 상품: 소모성 `coin_100` (코인 100개, 1,200원) / 비소모성 `map_desert` · `map_snow` · `map_autumn` (각 1,200원), `no_ads` 3,300원 (예전 id `remove_ads` 는 안 씀). 가격·이름은 `DummyIAP.GetProduct` 에서 받아 표시
-- 결과 처리 (`OnPurchaseResult`): Success (맵 바로 적용) / Pending ("결제 대기 중", 나중에 OnChanged 로 갱신) / Cancelled / AlreadyOwned / Failed. 복원 버튼 = Init 다시
+- 결과 처리 (`OnPurchaseResult`): Success (맵 바로 적용) / Pending ("결제 대기 중", 나중에 OnChanged 로 갱신) / Cancelled / AlreadyOwned / Failed
+- 복원 버튼은 **뺌** (사용자 결정: 게스트 계정이 브라우저마다 달라서 의미 없음, DummyIAP 가 들어올 때마다 자동 복원). 스토어 준비 전엔 가격 버튼 회색 + "스토어 연결 중..." → 5초 넘으면 "연결하지 못했어요", 상점을 다시 열면 Init 재시도 (`StartIapInit`, `UpdateShopStatus`)
 - 코인 쓰는 곳: 결과 화면 주황 버튼 **"코인 30개로 이어하기"** (`SpendCoinsForContinue` → `DummyIAP.Spend(30)` 성공 답을 받은 뒤 Revive). 광고 이어하기와 합쳐 한 판에 한 번, 광고 하루 횟수와는 별개. 깎는 중엔 RETRY/HOME 막음
 - 테스트: 재생 중 Hierarchy 의 DontDestroyOnLoad > DummyIAP 의 Test Mode (Normal / AlwaysFail / Pending)
 - **Firebase 규칙: `firebase_rules.txt` 의 `wallets` 추가 + `purchases` 블록을 그 파일 것으로 교체 (사용자가 콘솔에서)**
