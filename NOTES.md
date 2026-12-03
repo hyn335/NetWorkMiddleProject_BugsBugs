@@ -92,6 +92,8 @@
 - 맵: `BugsArt.GroundTheme` (숲 Forest / 사막 Desert / 눈밭 Snow / 가을 숲 Autumn) — 같은 바닥 그림 함수에 색만 다르게. 고른 맵 PlayerPrefs `BugsBugs_Map` (안 산 맵이면 숲). 카메라 바탕색도 맵마다
 - 로비: 노란 SHOP 버튼 (HOW TO PLAY / RANKING 위 가운데) → 나뭇잎 카드: 맵 4줄 (미리보기 그림 + 이름·설명 + 가격 / 사용 / 사용 중) + 광고 제거 줄 (구매 완료) + 상태 글자 + 복원 / OK. 산 맵은 바로 적용
 - 광고 제거 = **전면 광고만** 없앰 (AfterGameOver). 이어하기 보상형 광고는 원할 때 보는 거라 그대로
+- 맵 가치 (12강 피드백 "배경만 바뀌어 1,200원 가치가 약함" 반영, 2026-12-03): 맵마다 날씨 — 사막 모래바람 / 눈밭 눈송이 / 가을 숲 낙엽 (`Weather`, `SetWeather`, `UpdateWeather`, 조각 34개를 재사용, sortingOrder -5 라 벌레를 안 가림) + 벌레 색을 맵에 맞춰 살짝 (`MapDef.bugTint`). 난이도는 그대로 (돈 낸 사람이 랭킹에서 유리하지 않게). 숲(무료)은 날씨 없음
+- 한글화 (같은 피드백): 큰 버튼·제목 (PLAY, SHOP, GAME OVER, CONTINUE 등) 은 영어 그대로, 안내 문구만 한글 — 조작 안내, 방패 버튼 아래, HOW TO PLAY 꼬리표, 이어하기 남은 횟수, 상점 광고 제거 그림
 - 규칙이 없으면 DummyIAP 초기화가 실패해서 상점 버튼이 잠김 ("스토어 연결 중이에요")
 
 ## 발표 자료 / 노션 (claude.ai)

@@ -297,13 +297,25 @@ public class BugsBugsGame : MonoBehaviour
     InputField nickInput;
 
     // ---- 맵 (상점에서 사서 바꿈, 더미 결제). product 가 null 이면 무료
-    class MapDef { public string id, name, desc, product; public BugsArt.GroundTheme theme; public Color bg; }
+    // weather : 맵마다 날리는 것 (보기만 바뀜, 난이도는 그대로). bugTint : 벌레 색을 맵 분위기에 살짝 맞춤
+    enum Weather { None, Sand, Snow, Leaves }
+    class MapDef { public string id, name, desc, product; public BugsArt.GroundTheme theme; public Color bg; public Weather weather; public Color bugTint = Color.white; }
     static readonly MapDef[] Maps = {
-        new MapDef { id = "forest", name = "숲",     desc = "기본 맵",        product = null,         theme = BugsArt.Forest, bg = BgColor },
-        new MapDef { id = "desert", name = "사막",   desc = "뜨거운 모래밭",   product = "map_desert", theme = BugsArt.Desert, bg = new Color32(0xF3, 0xE3, 0xBC, 0xFF) },
-        new MapDef { id = "snow",   name = "눈밭",   desc = "하얀 겨울 숲",    product = "map_snow",   theme = BugsArt.Snow,   bg = new Color32(0xF2, 0xF7, 0xFB, 0xFF) },
-        new MapDef { id = "autumn", name = "가을 숲", desc = "낙엽이 수북",     product = "map_autumn", theme = BugsArt.Autumn, bg = new Color32(0xE6, 0xC3, 0x8A, 0xFF) },
+        new MapDef { id = "forest", name = "숲",     desc = "기본 맵",          product = null,         theme = BugsArt.Forest, bg = BgColor },
+        new MapDef { id = "desert", name = "사막",   desc = "모래바람 부는 사막", product = "map_desert", theme = BugsArt.Desert, bg = new Color32(0xF3, 0xE3, 0xBC, 0xFF),
+                     weather = Weather.Sand,   bugTint = new Color(1f, 0.93f, 0.8f, 1f) },
+        new MapDef { id = "snow",   name = "눈밭",   desc = "눈 내리는 겨울 숲", product = "map_snow",   theme = BugsArt.Snow,   bg = new Color32(0xF2, 0xF7, 0xFB, 0xFF),
+                     weather = Weather.Snow,   bugTint = new Color(0.86f, 0.93f, 1f, 1f) },
+        new MapDef { id = "autumn", name = "가을 숲", desc = "낙엽 흩날리는 숲",  product = "map_autumn", theme = BugsArt.Autumn, bg = new Color32(0xE6, 0xC3, 0x8A, 0xFF),
+                     weather = Weather.Leaves, bugTint = new Color(1f, 0.88f, 0.76f, 1f) },
     };
+    // 날씨 조각 (눈송이 / 낙엽 / 모래 줄). 미리 만들어 두고 화면 밖으로 나가면 반대편에서 다시 나옴
+    class Flake { public Transform tr; public SpriteRenderer sr; public Vector2 vel; public float spin, sway, phase; }
+    const int FlakeCount = 34;
+    readonly List<Flake> flakes = new List<Flake>();
+    Weather weatherNow = Weather.None;
+    Color bugTint = Color.white;
+    Sprite snowSprite, fallLeafSprite, sandSprite;
     const string RemoveAdsId = "no_ads";   // 13강 DummyIAP 상품 id (비소모성)
     const string CoinPackId = "coin_100";  // 소모성 : 코인 100개
     const int CoinContinueCost = 30;       // 결과 화면에서 코인 30개로 이어하기 (보상형 광고와 같은 보상)
@@ -651,6 +663,107 @@ public class BugsBugsGame : MonoBehaviour
             groundTiles[i] = go.transform;
         }
         FitGround();
+        SetWeather(map);
+    }
+
+    // ----------------------------------------------------------------- 맵 날씨
+    void SetWeather(MapDef m)
+    {
+        weatherNow = m.weather;
+        bugTint = m.bugTint;
+        foreach (var o in obstacles) o.sr.color = bugTint;
+        if (flakes.Count == 0 && weatherNow != Weather.None)
+        {
+            // 그림은 코드로 구움 (흰색으로 그려서 SpriteRenderer.color 로 색칠)
+            snowSprite = BugsArt.Bake(32, 32, (x, y, w, h) =>
+            {
+                float r = new Vector2(x + 0.5f - w * 0.5f, y + 0.5f - h * 0.5f).magnitude / (w * 0.5f);
+                return new Color(1f, 1f, 1f, Mathf.Clamp01((1f - r) * 3f));
+            }, 32f);
+            fallLeafSprite = BugsArt.Bake(32, 32, (x, y, w, h) =>
+            {
+                // 대각선으로 누운 뾰족한 잎 + 가운데 잎맥
+                float u = (x + 0.5f) / w * 2f - 1f, v = (y + 0.5f) / h * 2f - 1f;
+                float a = (u + v) * 0.7071f, b = (u - v) * 0.7071f;
+                float half = 0.42f * (1f - a * a);                     // 양 끝이 뾰족
+                float edge = Mathf.Clamp01((half - Mathf.Abs(b)) * 14f) * Mathf.Clamp01((0.98f - Mathf.Abs(a)) * 14f);
+                float shade = Mathf.Abs(b) < 0.05f && Mathf.Abs(a) < 0.85f ? 0.7f : 1f;
+                return new Color(shade, shade, shade, edge);
+            }, 32f);
+            sandSprite = BugsArt.Bake(32, 8, (x, y, w, h) =>
+            {
+                float u = Mathf.Abs((x + 0.5f) / w * 2f - 1f), v = Mathf.Abs((y + 0.5f) / h * 2f - 1f);
+                return new Color(1f, 1f, 1f, Mathf.Pow(1f - u, 1.5f) * (1f - v));
+            }, 32f);
+            for (int i = 0; i < FlakeCount; i++)
+            {
+                var go = new GameObject("Flake");
+                var f = new Flake { tr = go.transform, sr = go.AddComponent<SpriteRenderer>() };
+                f.sr.sortingOrder = -5; // 바닥 위, 벌레·경고 구역 아래 (벌레를 가리지 않게)
+                flakes.Add(f);
+            }
+        }
+        foreach (var f in flakes)
+        {
+            f.tr.gameObject.SetActive(weatherNow != Weather.None);
+            if (weatherNow != Weather.None) RespawnFlake(f, true);
+        }
+    }
+
+    void RespawnFlake(Flake f, bool anywhere)
+    {
+        float size;
+        f.phase = Random.Range(0f, 10f);
+        f.tr.rotation = Quaternion.identity;
+        f.spin = 0f; f.sway = 0f;
+        Vector3 p;
+        switch (weatherNow)
+        {
+            case Weather.Snow:
+                f.sr.sprite = snowSprite;
+                size = Random.Range(0.07f, 0.17f);
+                f.vel = new Vector2(Random.Range(-0.15f, 0.15f), -Random.Range(0.5f, 1.1f));
+                f.sway = Random.Range(0.15f, 0.35f);
+                f.sr.color = new Color(1f, 1f, 1f, Random.Range(0.7f, 0.95f));
+                p = new Vector3(Random.Range(-halfW, halfW), anywhere ? Random.Range(-halfH, halfH) : halfH + 0.3f, 0f);
+                break;
+            case Weather.Leaves:
+                f.sr.sprite = fallLeafSprite;
+                size = Random.Range(0.2f, 0.32f);
+                f.vel = new Vector2(Random.Range(-0.35f, 0.35f), -Random.Range(0.6f, 1.0f));
+                f.sway = Random.Range(0.3f, 0.6f);
+                f.spin = Random.Range(-140f, 140f);
+                Color[] leafCols = { new Color(0.93f, 0.45f, 0.15f), new Color(0.85f, 0.25f, 0.12f), new Color(0.96f, 0.72f, 0.2f), new Color(0.7f, 0.42f, 0.18f) };
+                Color c = leafCols[Random.Range(0, leafCols.Length)]; c.a = 0.9f;
+                f.sr.color = c;
+                f.tr.rotation = Quaternion.Euler(0f, 0f, Random.Range(0f, 360f));
+                p = new Vector3(Random.Range(-halfW, halfW), anywhere ? Random.Range(-halfH, halfH) : halfH + 0.3f, 0f);
+                break;
+            default: // Sand : 왼쪽에서 오른쪽으로 휙 지나가는 모래 줄
+                f.sr.sprite = sandSprite;
+                size = Random.Range(0.35f, 0.8f);
+                f.vel = new Vector2(Random.Range(2.2f, 3.8f), -Random.Range(0.1f, 0.4f));
+                f.sr.color = new Color(0.78f, 0.6f, 0.36f, Random.Range(0.3f, 0.55f));
+                p = new Vector3(anywhere ? Random.Range(-halfW, halfW) : -halfW - Random.Range(0.5f, 3f), Random.Range(-halfH, halfH + 0.5f), 0f);
+                break;
+        }
+        f.tr.localScale = Vector3.one * size;   // 그림 32px = 1유닛 → 폭이 size 유닛
+        f.tr.position = p;
+    }
+
+    void UpdateWeather(float dt)
+    {
+        if (weatherNow == Weather.None || state == State.Paused) return;
+        foreach (var f in flakes)
+        {
+            f.phase += dt;
+            Vector3 p = f.tr.position;
+            p.x += (f.vel.x + Mathf.Sin(f.phase * 1.6f) * f.sway) * dt;
+            p.y += f.vel.y * dt;
+            f.tr.position = p;
+            if (f.spin != 0f) f.tr.Rotate(0f, 0f, f.spin * dt);
+            if (p.y < -halfH - 0.4f || p.x > halfW + 0.6f || (weatherNow != Weather.Sand && p.x < -halfW - 0.6f)) RespawnFlake(f, false);
+        }
     }
 
     // 고른 맵 (PlayerPrefs BugsBugs_Map). 안 산 맵이면 기본 숲
@@ -681,6 +794,7 @@ public class BugsBugsGame : MonoBehaviour
         groundSpriteSize = s.bounds.size;
         cam.backgroundColor = m.bg;
         FitGround();
+        SetWeather(m);
     }
 
     // 배경을 지금 화면 폭에 맞춤.
@@ -894,10 +1008,10 @@ public class BugsBugsGame : MonoBehaviour
         bool ready = DummyAds.Instance != null && DummyAds.Instance.IsRewardedReady();
         bool can = !continuedThisRun && left > 0 && ready;
         string info;
-        if (continuedThisRun) info = "USED THIS RUN";
-        else if (left <= 0) info = "NO MORE TODAY  0/" + continuePerDay;
-        else if (!ready) info = "NO AD RIGHT NOW";   // 광고 없음 (No Fill) : 누를 수 없게 막음 (실습 8)
-        else info = "WATCH AD  " + left + "/" + continuePerDay + " TODAY";
+        if (continuedThisRun) info = "이번 판엔 이미 이어했어요";
+        else if (left <= 0) info = "오늘 광고 이어하기를 다 썼어요";
+        else if (!ready) info = "지금은 광고가 없어요";   // 광고 없음 (No Fill) : 누를 수 없게 막음 (실습 8)
+        else info = "광고 보고 이어하기 · 오늘 " + left + "/" + continuePerDay;
         if (continueBtn.interactable != can)
         {
             continueBtn.interactable = can;
@@ -1010,6 +1124,7 @@ public class BugsBugsGame : MonoBehaviour
         }
 
         UpdateGround(dt);
+        UpdateWeather(dt);
 
         // 화면 흔들림
         if (shakeTimer > 0f)
@@ -1258,6 +1373,7 @@ public class BugsBugsGame : MonoBehaviour
         o.half = size * 0.5f;
         o.t = 0f;
         o.sr.sprite = bugFrames[(int)kind][0];
+        o.sr.color = bugTint; // 맵 분위기에 맞춘 벌레 색 (아주 살짝)
         o.walkOffset = Random.Range(0f, 4f); // 벌레마다 걸음 박자가 다르게
         o.tr.rotation = Quaternion.identity;
         if (o.thread != null) o.thread.gameObject.SetActive(false); // 풀에서 재사용할 때 거미줄 끄기
@@ -2005,7 +2121,7 @@ public class BugsBugsGame : MonoBehaviour
         MakeSoundButton(hud.transform, new Vector2(-84, -12));
 
         // 조작 안내 (게임 시작 때 화면 아래쪽, 한 번 움직이면 사라짐)
-        hintText = MakeText(hud.transform, "DRAG ANYWHERE TO MOVE", 28, Cream, TextAnchor.MiddleCenter);
+        hintText = MakeText(hud.transform, "화면 아무 곳이나 끌어서 움직여요", 26, Cream, TextAnchor.MiddleCenter);
         Place(hintText.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 0.5f), new Vector2(0, 250), new Vector2(460, 40));
         AddOutline(hintText, IconBrown, 2.5f);
         hintText.gameObject.SetActive(false);
@@ -2064,7 +2180,7 @@ public class BugsBugsGame : MonoBehaviour
         AddOutline(shieldCdText, IconBrown, 2.5f);
 
         // 조작 안내 : 톡 = 쾅 / 꾹 = 무적 (버튼 바로 아래 작게)
-        var how = MakeText(shieldRt, "TAP / HOLD", 15, Cream, TextAnchor.MiddleCenter);
+        var how = MakeText(shieldRt, "톡 쾅 / 꾹 무적", 15, Cream, TextAnchor.MiddleCenter);
         Place(how.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 0.5f), new Vector2(0, -6), new Vector2(160, 22));
         AddOutline(how, IconBrown, 1.5f);
     }
@@ -2293,10 +2409,10 @@ public class BugsBugsGame : MonoBehaviour
         AddOutline(title, new Color(0.25f, 0.15f, 0f, 1f), 3f);
 
         // 줄마다 : 왼쪽 그림 (작은 글자 꼬리표) + 오른쪽 설명
-        HowToRow(card, -175, new[] { playerFrames[0] }, "DRAG", "화면 아무 곳이나 끌어서\n무당벌레를 움직여요");
-        HowToRow(card, -255, new[] { shieldIcon }, "TAP", "방패를 톡! 누르면\n주변 벌레를 쾅 날려요");
-        HowToRow(card, -335, new[] { shieldIcon }, "HOLD", "방패를 꾹 누르는 동안 무적!\n(최대 2.5초, 이후 15초 대기)");
-        HowToRow(card, -415, new[] { itemOrbitSprite, itemShotSprite, pillbugSprite }, "ITEM", "꽃과 콩벌레를 먹으면\n벌레를 물리칠 수 있어요");
+        HowToRow(card, -175, new[] { playerFrames[0] }, "끌기", "화면 아무 곳이나 끌어서\n무당벌레를 움직여요");
+        HowToRow(card, -255, new[] { shieldIcon }, "톡", "방패를 톡! 누르면\n주변 벌레를 쾅 날려요");
+        HowToRow(card, -335, new[] { shieldIcon }, "꾹", "방패를 꾹 누르는 동안 무적!\n(최대 2.5초, 이후 15초 대기)");
+        HowToRow(card, -415, new[] { itemOrbitSprite, itemShotSprite, pillbugSprite }, "아이템", "꽃과 콩벌레를 먹으면\n벌레를 물리칠 수 있어요");
 
         var goal = MakeText(card, "벌레를 피해 오래 버티세요!", 24, AccentYellow, TextAnchor.MiddleCenter);
         Place(goal.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(0, -478), new Vector2(400, 36));
@@ -2611,7 +2727,7 @@ public class BugsBugsGame : MonoBehaviour
         {
             bool coin = product == CoinPackId;
             frameImg.color = coin ? AccentYellow : Wood;
-            var ad = MakeText(frame, coin ? "100" : "NO\nAD", coin ? 18 : 15, Cream, TextAnchor.MiddleCenter);
+            var ad = MakeText(frame, coin ? "100" : "광고\n제거", coin ? 18 : 14, Cream, TextAnchor.MiddleCenter);
             Stretch(ad.rectTransform);
             ad.lineSpacing = 0.85f;
             AddOutline(ad, IconBrown, 1.5f);
