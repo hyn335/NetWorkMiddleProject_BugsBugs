@@ -81,14 +81,18 @@
 - 광고 X 버튼과 일시정지 버튼이 같은 자리라 광고를 닫으면 일시정지되던 버그 → 광고가 닫힌 뒤 0.5초 동안 일시정지 막음 (`pauseBlockUntil`, 988ab9f)
 - Firebase 규칙에 `adstats` 블록은 사용자가 콘솔에서 추가함
 
-## 더미 결제 (2026-12-02 추가)
-- `DummyStore.cs` — 가짜 결제 SDK (DummyAds 와 같은 방식, 없으면 BugsBugsGame.Start 가 자동으로 붙임). 초기화(0.5초) → `Purchase(id, 콜백)` → OnGUI 결제 시트 (아래에서 올라온 흰 시트, 상품·가격·"테스트 카드", 취소/결제) → "결제 중..." → 결과 Success / Cancelled / Failed / AlreadyOwned + 영수증 번호 `TX-…`. 비소모성은 스토어 "계정"(PlayerPrefs `DummyStore_Owned`)이 기억 → `Restore()`. Inspector: `failRate` (실패 확률 테스트), 우클릭 "구매 기록 지우기 (테스트)". 가격 표시는 "1,200원" (₩ 기호는 주아 폰트에 없을 수 있어서)
-- 상품 (모두 비소모성): `map_desert` / `map_snow` / `map_autumn` 각 1,200원, `remove_ads` 3,300원
-- `Inventory.cs` — 게임이 가진 아이템 (PlayerPrefs `BugsBugs_Owned`). 결제 성공 → `Grant` (지급 + Firebase `purchases/{uid}/{영수증}` 에 `{product, price, time(서버 시각)}`), 복원 → `RestoreFrom` (기록 안 남김). 스토어 = 돈, 게임 = 아이템으로 나눔
+## 더미 결제 (2026-12-02 추가, 2026-12-03 13강 DummyIAP 로 교체)
+- 처음엔 직접 만든 `DummyStore.cs` + `Inventory.cs` (기기 저장) 였는데, 13강 과제에 맞춰 **수업 배포 모듈 `DummyIAP.cs` 로 교체하고 둘은 지움** (결제 모듈이 두 개가 되지 않게). DummyIAP.cs 는 받은 파일 그대로 (고치지 않음)
+- DummyIAP 는 BugsBugsGame.Start 가 없으면 **따로 오브젝트 "DummyIAP"** 를 만들어 붙임 (DontDestroyOnLoad 라 게임 오브젝트에 붙이면 안 됨). dbUrl = ScoreSaver 주소, 상품 목록도 코드에서 넣음. Start 마다 `DummyIAP.Init(uid, idToken, OnIapReady)` → 서버의 코인·보유 상품 읽기 (= 구매 복원, 계정 기준). `OnChanged = OnIapChanged`, OnDestroy 에서 null
+- 상품: 소모성 `coin_100` (코인 100개, 1,200원) / 비소모성 `map_desert` · `map_snow` · `map_autumn` (각 1,200원), `no_ads` 3,300원 (예전 id `remove_ads` 는 안 씀). 가격·이름은 `DummyIAP.GetProduct` 에서 받아 표시
+- 결과 처리 (`OnPurchaseResult`): Success (맵 바로 적용) / Pending ("결제 대기 중", 나중에 OnChanged 로 갱신) / Cancelled / AlreadyOwned / Failed. 복원 버튼 = Init 다시
+- 코인 쓰는 곳: 결과 화면 주황 버튼 **"코인 30개로 이어하기"** (`SpendCoinsForContinue` → `DummyIAP.Spend(30)` 성공 답을 받은 뒤 Revive). 광고 이어하기와 합쳐 한 판에 한 번, 광고 하루 횟수와는 별개. 깎는 중엔 RETRY/HOME 막음
+- 테스트: 재생 중 Hierarchy 의 DontDestroyOnLoad > DummyIAP 의 Test Mode (Normal / AlwaysFail / Pending)
+- **Firebase 규칙: `firebase_rules.txt` 의 `wallets` 추가 + `purchases` 블록을 그 파일 것으로 교체 (사용자가 콘솔에서)**
 - 맵: `BugsArt.GroundTheme` (숲 Forest / 사막 Desert / 눈밭 Snow / 가을 숲 Autumn) — 같은 바닥 그림 함수에 색만 다르게. 고른 맵 PlayerPrefs `BugsBugs_Map` (안 산 맵이면 숲). 카메라 바탕색도 맵마다
 - 로비: 노란 SHOP 버튼 (HOW TO PLAY / RANKING 위 가운데) → 나뭇잎 카드: 맵 4줄 (미리보기 그림 + 이름·설명 + 가격 / 사용 / 사용 중) + 광고 제거 줄 (구매 완료) + 상태 글자 + 복원 / OK. 산 맵은 바로 적용
 - 광고 제거 = **전면 광고만** 없앰 (AfterGameOver). 이어하기 보상형 광고는 원할 때 보는 거라 그대로
-- **Firebase 규칙에 `purchases` 추가 필요** (adstats 와 같은 모양) — 없으면 구매 기록만 안 남고 게임은 정상
+- 규칙이 없으면 DummyIAP 초기화가 실패해서 상점 버튼이 잠김 ("스토어 연결 중이에요")
 
 ## 발표 자료 / 노션 (claude.ai)
 - 중간 발표 덱: https://claude.ai/artifact/BmyobsAHV2L38H5621s85o

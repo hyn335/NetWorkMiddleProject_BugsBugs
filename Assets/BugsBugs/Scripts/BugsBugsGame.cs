@@ -304,15 +304,24 @@ public class BugsBugsGame : MonoBehaviour
         new MapDef { id = "snow",   name = "눈밭",   desc = "하얀 겨울 숲",    product = "map_snow",   theme = BugsArt.Snow,   bg = new Color32(0xF2, 0xF7, 0xFB, 0xFF) },
         new MapDef { id = "autumn", name = "가을 숲", desc = "낙엽이 수북",     product = "map_autumn", theme = BugsArt.Autumn, bg = new Color32(0xE6, 0xC3, 0x8A, 0xFF) },
     };
-    const string RemoveAdsId = "remove_ads";
+    const string RemoveAdsId = "no_ads";   // 13강 DummyIAP 상품 id (비소모성)
+    const string CoinPackId = "coin_100";  // 소모성 : 코인 100개
+    const int CoinContinueCost = 30;       // 결과 화면에서 코인 30개로 이어하기 (보상형 광고와 같은 보상)
+    // 산 것인가 (product 가 null = 무료 맵). 보유 목록은 DummyIAP 가 서버(purchases)에서 읽어 옴
+    static bool Owns(string product) { return string.IsNullOrEmpty(product) || DummyIAP.IsOwned(product); }
     readonly Dictionary<string, Sprite> groundSprites = new Dictionary<string, Sprite>(); // 맵 배경 (한 번 그린 건 재사용)
 
     // ---- 상점
-    class ShopRow { public MapDef map; public string product; public Button btn; public Image btnImg; public Text label; public RawImage thumb; }
+    class ShopRow { public MapDef map; public string product; public Button btn; public Image btnImg; public Text label; public RawImage thumb; public Text coinText; }
     readonly List<ShopRow> shopRows = new List<ShopRow>();
     GameObject shopPanel;
     Text shopStatusText;
-    bool shopReadyShown; // 상점을 열었을 때 스토어가 아직 초기화 중이었으면, 준비되는 순간 가격 버튼을 켬
+    GameObject coinContinueButton;  // 결과 화면 : 코인 30개로 이어하기
+    Button coinContinueBtn;
+    Image coinContinueImg;
+    CanvasGroup coinContinueGroup;
+    Text coinContinueText;
+    bool coinSpending;              // 서버에서 코인을 깎는 중 (그동안 RETRY / HOME 막음)
     bool howToStartsGame; // 조작 안내의 버튼이 게임을 시작하는지 (첫 판) / 그냥 닫는지 (로비에서 열었을 때)
     Text hintText;      // 조작 안내 (게임 시작 때)
     Text resultScoreLabel;
@@ -336,6 +345,7 @@ public class BugsBugsGame : MonoBehaviour
     static readonly Color Cream      = new Color32(0xFF, 0xF6, 0xDC, 0xFF);
     static readonly Color IconBrown  = new Color32(0x4A, 0x2E, 0x1A, 0xFF);
     static readonly Color DeepGreen  = new Color32(0x24, 0x4A, 0x1A, 0xFF);
+    static readonly Color CoinOrange = new Color32(0xF0, 0x9A, 0x3C, 0xFF);
 
     // =================================================================
     bool isLogin; // 이 오브젝트가 로그인 화면용인가 (게임 싱글톤과 따로)
@@ -379,9 +389,40 @@ public class BugsBugsGame : MonoBehaviour
         }
         if (Leaderboard.Instance == null && ScoreSaver.Instance != null)
             gameObject.AddComponent<Leaderboard>().dbUrl = ScoreSaver.Instance.dbUrl; // 랭킹도 같은 주소
-        // 더미 결제 : 스토어 SDK + 아이템 지급·구매 기록
-        if (DummyStore.Instance == null) gameObject.AddComponent<DummyStore>();
-        if (Inventory.Instance == null) gameObject.AddComponent<Inventory>().dbUrl = ScoreSaver.Instance != null ? ScoreSaver.Instance.dbUrl : "";
+        // 13강 결제 : DummyIAP (배포된 모듈). 씬이 바뀌어도 유지되는 모듈이라 따로 오브젝트를 만들어 붙임 (이 오브젝트에 붙이면 게임까지 안 지워짐)
+        if (FindAnyObjectByType<DummyIAP>() == null)
+        {
+            var iap = new GameObject("DummyIAP").AddComponent<DummyIAP>();
+            iap.dbUrl = ScoreSaver.Instance != null ? ScoreSaver.Instance.dbUrl : "";
+            iap.products = new DummyProduct[] {
+                new DummyProduct { id = CoinPackId,   title = "코인 100개",   price = "1,200원", type = ProductType.Consumable,    coins = 100 },
+                new DummyProduct { id = "map_desert", title = "사막 맵",      price = "1,200원", type = ProductType.NonConsumable, coins = 0 },
+                new DummyProduct { id = "map_snow",   title = "눈밭 맵",      price = "1,200원", type = ProductType.NonConsumable, coins = 0 },
+                new DummyProduct { id = "map_autumn", title = "가을 숲 맵",   price = "1,200원", type = ProductType.NonConsumable, coins = 0 },
+                new DummyProduct { id = RemoveAdsId,  title = "광고 제거",    price = "3,300원", type = ProductType.NonConsumable, coins = 0 },
+            };
+        }
+        DummyIAP.OnChanged = OnIapChanged;                                   // 코인·보유 상품이 바뀌면 (대기 결제가 나중에 끝날 때 포함) 화면 갱신
+        DummyIAP.Init(AuthManager.Uid, AuthManager.IdToken, OnIapReady);      // 서버에서 코인과 보유 상품을 읽어 옴 (구매 복원)
+    }
+
+    void OnDestroy()
+    {
+        if (!isLogin && instance == this) DummyIAP.OnChanged = null;         // 씬을 떠날 때 연결 해제
+    }
+
+    // 초기화 끝 : 산 맵을 다시 적용 (읽기 전엔 보유 목록이 비어 있어서 숲으로 시작함) + 상점 버튼 열기
+    void OnIapReady()
+    {
+        var m = SelectedMap();
+        if (m != Maps[0]) ApplyMap(m);
+        OnIapChanged();
+    }
+
+    void OnIapChanged()
+    {
+        if (shopPanel != null && shopPanel.activeSelf) RefreshShop();
+        if (state == State.Result) RefreshContinueButton();
     }
 
     // ================================================================= 카메라
@@ -617,7 +658,7 @@ public class BugsBugsGame : MonoBehaviour
     {
         string id = PlayerPrefs.GetString("BugsBugs_Map", "forest");
         var m = System.Array.Find(Maps, x => x.id == id);
-        return m != null && Inventory.Has(m.product) ? m : Maps[0];
+        return m != null && Owns(m.product) ? m : Maps[0];
     }
 
     // 맵 배경 그림. 숲은 Resources/BugsBugs/Ground.png 가 있으면 그 그림 (위아래가 이어지는 그림이어야 자연스러움)
@@ -814,7 +855,7 @@ public class BugsBugsGame : MonoBehaviour
         playCount++;
         bool enoughPlays = playCount >= 2 && playCount % Mathf.Max(1, adEveryPlays) == 0;
         bool enoughTime = Time.realtimeSinceStartup - lastAdTime > adCooldown;
-        bool noAds = Inventory.Has(RemoveAdsId); // 광고 제거를 샀으면 전면 광고 없음 (이어하기 보상형 광고는 원할 때만 보는 거라 그대로)
+        bool noAds = DummyIAP.IsOwned(RemoveAdsId); // 광고 제거를 샀으면 전면 광고 없음 (이어하기 보상형 광고는 원할 때만 보는 거라 그대로)
         if (DummyAds.Instance != null && !noAds && enoughPlays && enoughTime && !continuedThisRun && DummyAds.Instance.IsInterstitialReady())
         {
             lastAdTime = Time.realtimeSinceStartup;
@@ -825,8 +866,8 @@ public class BugsBugsGame : MonoBehaviour
         else next();
     }
 
-    void Retry() { AfterGameOver(StartGame); }
-    void ResultHome() { AfterGameOver(GoTitle); }
+    void Retry() { if (!coinSpending) AfterGameOver(StartGame); }      // 코인을 깎는 중엔 막음 (코인만 나가고 이어하기를 못 받는 일 방지)
+    void ResultHome() { if (!coinSpending) AfterGameOver(GoTitle); }
 
     // 보상형 광고 (2.8) : 결과 화면의 CONTINUE 버튼. 한 판에 한 번, 하루 continuePerDay 번, 광고가 준비됐을 때만 보임
     int ContinueLeftToday()
@@ -864,6 +905,33 @@ public class BugsBugsGame : MonoBehaviour
             continueGroup.alpha = can ? 1f : 0.6f;
         }
         if (continueInfoText.text != info) continueInfoText.text = info;
+
+        // 코인 이어하기 : 초기화 끝 + 코인 30개 이상 + 이번 판에 아직 안 이어함
+        bool coinCan = !continuedThisRun && !coinSpending && DummyIAP.IsReady && DummyIAP.Coins >= CoinContinueCost;
+        if (coinContinueBtn.interactable != coinCan)
+        {
+            coinContinueBtn.interactable = coinCan;
+            coinContinueImg.color = coinCan ? CoinOrange : new Color(0.66f, 0.66f, 0.6f, 1f);
+            coinContinueGroup.alpha = coinCan ? 1f : 0.6f;
+        }
+        string coinLabel = !DummyIAP.IsReady ? "코인 불러오는 중" : "코인 " + CoinContinueCost + "개로 이어하기 (" + DummyIAP.Coins + ")";
+        if (coinContinueText.text != coinLabel) coinContinueText.text = coinLabel;
+    }
+
+    // 코인 쓰기 (13강 실습 9) : 서버에서 코인을 깎은 뒤, 성공했다는 답을 받고 나서 이어하기
+    void SpendCoinsForContinue()
+    {
+        if (state != State.Result || continuedThisRun || coinSpending) return;
+        coinSpending = true;
+        RefreshContinueButton();
+        DummyIAP.Spend(CoinContinueCost, ok =>
+        {
+            coinSpending = false;
+            if (!ok || state != State.Result || continuedThisRun) { RefreshContinueButton(); return; } // 코인 부족, 저장 실패 → 아무 일 없음
+            continuedThisRun = true;   // 한 판에 한 번 (광고 이어하기와 합쳐서)
+            Debug.Log("coin continue (-" + CoinContinueCost + ", left " + DummyIAP.Coins + ")");
+            Revive();
+        });
     }
 
     void WatchAdForContinue()
@@ -917,7 +985,6 @@ public class BugsBugsGame : MonoBehaviour
         {
             case State.Title:
                 if (isLogin) UpdateLogin();
-                if (shopPanel.activeSelf && !shopReadyShown && DummyStore.Instance != null && DummyStore.Instance.IsReady) RefreshShop();
                 titlePlayButton.localScale = Vector3.one * (1f + 0.035f * Mathf.Sin(Time.unscaledTime * 4f)); // PLAY 버튼 두근두근
                 // 타이틀 무당벌레 : 제자리에서 걷듯 다리를 움직이며 살랑
                 titleBug.sprite = playerFrames[BugsArt.WalkCycle[(int)(Time.unscaledTime * 8f) % 4]];
@@ -2408,7 +2475,8 @@ public class BugsBugsGame : MonoBehaviour
     }
 
     // ================================================================= 상점 (더미 결제)
-    // 맵 4개 (숲 무료 + 유료 3개) + 광고 제거. 결제는 DummyStore (가짜 스토어 SDK), 지급·기록은 Inventory
+    // 맵 4개 (숲 무료 + 유료 3개) + 광고 제거 + 코인 100개 (소모성).
+    // 결제 창·지급·서버 기록·복원은 DummyIAP 가 맡고, 게임은 이름·가격 표시, 구매 요청, 결과 처리, 산 것 적용만 함 (13강 2.17)
     void ShowShop()
     {
         foreach (var r in shopRows)
@@ -2420,15 +2488,17 @@ public class BugsBugsGame : MonoBehaviour
 
     void RefreshShop()
     {
-        var store = DummyStore.Instance;
-        bool ready = store != null && store.IsReady;
-        shopReadyShown = ready;
+        bool ready = DummyIAP.IsReady;   // 초기화(서버에서 코인·보유 상품 읽기)가 끝나야 버튼을 엶
         string selected = SelectedMap().id;
         foreach (var r in shopRows)
         {
-            bool owned = Inventory.Has(r.product);
+            var p = DummyIAP.GetProduct(r.product ?? "");
+            string price = p != null ? p.price : "-";                    // 가격은 코드에 적지 않고 모듈에서 받음
+            if (r.coinText != null) r.coinText.text = ready ? "가진 코인 " + DummyIAP.Coins + "개" : "불러오는 중";
+            bool consumable = p != null && p.type == ProductType.Consumable;
+            bool owned = !consumable && Owns(r.product);
             string text; Color col; bool clickable;
-            if (!owned) { text = store != null ? store.PriceText(r.product) : "-"; col = AccentYellow; clickable = ready; }      // 안 삼 : 가격
+            if (!owned) { text = price; col = AccentYellow; clickable = ready; }                                              // 안 삼 / 코인 : 가격
             else if (r.map == null) { text = "구매 완료"; col = new Color(0.72f, 0.74f, 0.66f, 1f); clickable = false; }     // 광고 제거 삼
             else if (r.map.id == selected) { text = "사용 중"; col = new Color(0.72f, 0.74f, 0.66f, 1f); clickable = false; } // 지금 쓰는 맵
             else { text = "사용"; col = LeafGreen; clickable = true; }                                                        // 산 맵 : 바꾸기
@@ -2440,43 +2510,45 @@ public class BugsBugsGame : MonoBehaviour
 
     void OnShopRow(ShopRow r)
     {
-        if (Inventory.Has(r.product))
+        if (r.map != null && Owns(r.product))
         {
-            if (r.map != null) { ApplyMap(r.map); shopStatusText.text = r.map.name + " 맵으로 바꿨어요"; }
+            ApplyMap(r.map); shopStatusText.text = r.map.name + " 맵으로 바꿨어요";
             RefreshShop();
             return;
         }
-        var store = DummyStore.Instance;
-        if (store == null || !store.IsReady) { shopStatusText.text = "스토어 연결 중이에요"; return; }
+        if (!DummyIAP.IsReady) { shopStatusText.text = "스토어 연결 중이에요"; return; }
         shopStatusText.text = "";
-        store.Purchase(r.product, result =>
-        {
-            switch (result.status)
-            {
-                case PurchaseStatus.Success:
-                    if (Inventory.Instance != null) Inventory.Instance.Grant(result);
-                    if (r.map != null) ApplyMap(r.map); // 산 맵은 바로 적용
-                    shopStatusText.text = "구매 완료!";
-                    sound.Play(BugsSound.Sfx.Start);
-                    break;
-                case PurchaseStatus.AlreadyOwned:   // 스토어엔 있는데 게임엔 없음 (기기 데이터 삭제 등) → 복원
-                    if (Inventory.Instance != null) Inventory.Instance.RestoreFrom(new List<string> { r.product });
-                    shopStatusText.text = "이미 산 상품이라 복원했어요";
-                    break;
-                case PurchaseStatus.Cancelled: shopStatusText.text = "결제를 취소했어요"; break;
-                default: shopStatusText.text = "결제 실패 : " + result.message; break;
-            }
-            RefreshShop();
-        });
+        DummyIAP.Buy(r.product, result => OnPurchaseResult(r, result));
     }
 
+    // 결제가 끝나면 모듈이 부름. 지급과 서버 기록은 모듈이 이미 끝냄 → 게임은 결과마다 다르게 보여 주고, 산 것을 적용
+    void OnPurchaseResult(ShopRow r, PurchaseResult result)
+    {
+        switch (result.state)
+        {
+            case PurchaseState.Success:
+                if (r.map != null) ApplyMap(r.map);                                       // 산 맵은 바로 적용
+                shopStatusText.text = r.product == CoinPackId ? "코인 100개를 받았어요!" : "구매 완료!";
+                sound.Play(BugsSound.Sfx.Start);
+                break;
+            case PurchaseState.Pending:   shopStatusText.text = "결제 대기 중. 완료되면 자동으로 들어와요"; break; // 나중에 OnChanged 로 갱신
+            case PurchaseState.Cancelled: shopStatusText.text = "결제를 취소했어요"; break;
+            case PurchaseState.AlreadyOwned: shopStatusText.text = "이미 가진 상품이에요"; break;
+            default: shopStatusText.text = "결제 실패 : " + result.message; break;               // 결제 실패, 서버 기록 실패, 초기화 전
+        }
+        RefreshShop();
+    }
+
+    // 복원 : 서버의 구매 기록과 코인을 다시 읽어 옴 (DummyIAP 초기화를 한 번 더)
     void RestorePurchases()
     {
-        var store = DummyStore.Instance;
-        if (store == null || !store.IsReady || Inventory.Instance == null) { shopStatusText.text = "스토어 연결 중이에요"; return; }
-        int n = Inventory.Instance.RestoreFrom(store.Restore());
-        shopStatusText.text = n > 0 ? n + "개를 복원했어요" : "복원할 구매가 없어요";
+        shopStatusText.text = "서버에서 불러오는 중...";
         RefreshShop();
+        DummyIAP.Init(AuthManager.Uid, AuthManager.IdToken, () =>
+        {
+            OnIapReady();
+            if (shopStatusText != null) shopStatusText.text = "구매 기록을 다시 불러왔어요";
+        });
     }
 
     void BuildShop(Transform root)
@@ -2487,7 +2559,7 @@ public class BugsBugsGame : MonoBehaviour
         bg.color = new Color(0.05f, 0.12f, 0.04f, 0.6f);
 
         var card = NewRect("LeafCard", panel);
-        Place(card, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 0), new Vector2(430, 660));
+        Place(card, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 0), new Vector2(430, 740)); // 코인 줄만큼 키움
         card.gameObject.AddComponent<Image>().sprite = leafSprite;
 
         var title = MakeText(card, "SHOP", 42, AccentYellow, TextAnchor.MiddleCenter);
@@ -2497,9 +2569,10 @@ public class BugsBugsGame : MonoBehaviour
         for (int i = 0; i < Maps.Length; i++)
             ShopRowUI(card, -160f - i * 72f, Maps[i], Maps[i].product, Maps[i].name, Maps[i].desc);
         ShopRowUI(card, -160f - Maps.Length * 72f - 8f, null, RemoveAdsId, "광고 제거", "판 사이 광고가 안 나와요");
+        ShopRowUI(card, -160f - (Maps.Length + 1) * 72f - 8f, null, CoinPackId, "코인 100개", "");     // 소모성 : 여러 번 살 수 있음
 
         shopStatusText = MakeText(card, "", 20, Cream, TextAnchor.MiddleCenter);
-        Place(shopStatusText.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(0, -522), new Vector2(380, 28));
+        Place(shopStatusText.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(0, -596), new Vector2(380, 28));
         AddOutline(shopStatusText, DeepGreen, 1.5f);
 
         Image unused;
@@ -2536,8 +2609,9 @@ public class BugsBugsGame : MonoBehaviour
         }
         else
         {
-            frameImg.color = Wood;
-            var ad = MakeText(frame, "NO\nAD", 15, Cream, TextAnchor.MiddleCenter);
+            bool coin = product == CoinPackId;
+            frameImg.color = coin ? AccentYellow : Wood;
+            var ad = MakeText(frame, coin ? "100" : "NO\nAD", coin ? 18 : 15, Cream, TextAnchor.MiddleCenter);
             Stretch(ad.rectTransform);
             ad.lineSpacing = 0.85f;
             AddOutline(ad, IconBrown, 1.5f);
@@ -2549,6 +2623,7 @@ public class BugsBugsGame : MonoBehaviour
         var d = MakeText(row, desc, 14, new Color(1f, 0.97f, 0.86f, 0.85f), TextAnchor.MiddleLeft);
         Place(d.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(66, -14), new Vector2(150, 20));
         AddOutline(d, DeepGreen, 1f);
+        if (product == CoinPackId) r.coinText = d; // 코인 줄의 설명 자리에 가진 코인 수를 보여 줌
 
         Image unused;
         var b = MakeChunkyButton(row, "Buy", "-", null, 20, new Vector2(116, 48), AccentYellow, () => OnShopRow(r), out unused);
@@ -2675,7 +2750,7 @@ public class BugsBugsGame : MonoBehaviour
 
         // 커다란 나뭇잎 카드
         var card = NewRect("LeafCard", panel);
-        Place(card, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 10), new Vector2(380, 560)); // 이어하기 버튼 자리만큼 키움
+        Place(card, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 10), new Vector2(380, 630)); // 이어하기 버튼 두 개 (광고 / 코인) 자리만큼 키움
         var cardImg = card.gameObject.AddComponent<Image>();
         cardImg.sprite = leafSprite;
 
@@ -2712,15 +2787,25 @@ public class BugsBugsGame : MonoBehaviour
         Image unused;
         // 보상형 광고 : 광고 보고 이어하기 (못 쓸 때는 회색으로 비활성화)
         var cont = MakeChunkyButton(card, "Continue", "CONTINUE", iconPlay, 26, new Vector2(230, 60), AccentYellow, WatchAdForContinue, out unused);
-        Place(cont, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 208), new Vector2(230, 60));
+        Place(cont, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 264), new Vector2(230, 60));
         continueButton = cont.gameObject;
         continueBtn = cont.GetComponent<Button>();
         continueImg = cont.GetComponent<Image>();
         continueGroup = cont.gameObject.AddComponent<CanvasGroup>();
         var cb = continueBtn.colors; cb.disabledColor = Color.white; continueBtn.colors = cb; // 회색은 직접 칠함 (기본 비활성 색과 겹쳐 너무 어두워지지 않게)
         continueInfoText = MakeText(card, "", 17, Cream, TextAnchor.MiddleCenter);
-        Place(continueInfoText.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 270), new Vector2(360, 24));
+        Place(continueInfoText.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 326), new Vector2(360, 24));
         AddOutline(continueInfoText, DeepGreen, 1.5f);
+
+        // 13강 코인 쓰기 : 코인 30개로 이어하기 (광고와 같은 보상). 코인이 모자라면 회색
+        var coinCont = MakeChunkyButton(card, "CoinContinue", "코인 30개로 이어하기", null, 20, new Vector2(230, 50), CoinOrange, SpendCoinsForContinue, out unused);
+        Place(coinCont, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 202), new Vector2(230, 50));
+        coinContinueButton = coinCont.gameObject;
+        coinContinueBtn = coinCont.GetComponent<Button>();
+        coinContinueImg = coinCont.GetComponent<Image>();
+        coinContinueGroup = coinCont.gameObject.AddComponent<CanvasGroup>();
+        coinContinueText = coinCont.GetComponentInChildren<Text>();
+        var ccb = coinContinueBtn.colors; ccb.disabledColor = Color.white; coinContinueBtn.colors = ccb;
 
         // 전면 광고는 RETRY / HOME 뒤에 (조건이 맞을 때만)
         var retry = MakeChunkyButton(card, "Retry", "RETRY", iconRetry, 26, new Vector2(230, 60), LeafGreen, Retry, out unused);
