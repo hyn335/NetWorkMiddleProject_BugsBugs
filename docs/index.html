@@ -1,133 +1,275 @@
-<!DOCTYPE html>
-<html lang="en-us">
-  <head>
-    <meta charset="utf-8">
-    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-    <title>Unity Web Player | BugsBugs</title>
-    <link rel="shortcut icon" href="TemplateData/favicon.ico">
-    <link rel="stylesheet" href="TemplateData/style.css">
-  </head>
-  <body>
-    <div id="unity-container" class="unity-desktop">
-      <canvas id="unity-canvas" width=480 height=854 tabindex="-1"></canvas>
-      <div id="unity-loading-bar">
-        <div id="unity-logo"></div>
-        <div id="unity-progress-bar-empty">
-          <div id="unity-progress-bar-full"></div>
-        </div>
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BugsBugs — 피하고, 버티고, 쾅!</title>
+<meta name="description" content="BugsBugs는 떨어지는 벌레를 피해 숲 바닥에서 오래 버티는 모바일 웹 아케이드다.">
+<link rel="icon" href="images/icon.png">
+<style>
+  /* 제목 글꼴: 주아 (Google Fonts, SIL Open Font License 1.1) — 게임 화면과 같은 글꼴 */
+  @font-face { font-family: "Jua"; src: url("fonts/Jua-Regular.ttf") format("truetype"); font-display: swap; }
+
+  /* 규칙: 기획노트 시각 규칙의 색만 쓴다. 강조(노랑)는 버튼과 "쾅!" 두 곳 */
+  :root {
+    --bg: #1F3518;        /* 짙은 숲 초록 */
+    --text: #FFF6DC;      /* 크림 */
+    --muted: #C9D8B4;     /* 흐린 글자 */
+    --line: #D0955C;      /* 나무 갈색: 선 */
+    --main: #7FB658;      /* 숲 초록: 시간 표시 */
+    --accent: #FFD54A;    /* 무당벌레 노랑: 버튼에만 */
+    --title: "Jua", "Malgun Gothic", sans-serif;
+    --body: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+    --s14: 14px; --s17: 17px; --s28: 28px; --s56: 56px; --s120: 120px;
+    --max: 1040px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-snap-type: y mandatory; scroll-behavior: smooth; }
+  body { background: var(--bg); color: var(--text); font-family: var(--body); font-size: var(--s17); line-height: 1.7; word-break: keep-all; }
+  a { color: inherit; }
+
+  section { min-height: 100vh; scroll-snap-align: start; padding: 96px 32px 128px; display: flex; flex-direction: column; justify-content: center; }
+  .wrap { width: 100%; max-width: var(--max); margin: 0 auto; }
+  h1, h2, h3 { font-family: var(--title); font-weight: 400; line-height: 1.2; }
+  /* 게임 화면처럼 갈색 외곽선을 두른 둥근 글자 */
+  h2 { font-size: var(--s56); margin-bottom: 48px; }
+  h3 { font-size: var(--s28); margin-bottom: 8px; }
+  .muted { color: var(--muted); }
+
+  /* 1 첫 화면: 왼쪽은 이름과 대표 문구, 오른쪽은 커버 그림 (글자가 그림 위 주인공을 가리지 않게 나눔) */
+  .first { padding: 0; display: grid; grid-template-columns: 1fr 1.25fr; }
+  .first .name { display: flex; flex-direction: column; justify-content: center; padding: 64px 48px 128px 8vw; }
+  .first h1 { font-size: var(--s120); color: var(--text); -webkit-text-stroke: 6px #5A3A1E; paint-order: stroke fill; }
+  .first .slogan { font-family: var(--title); font-size: var(--s56); margin-top: 16px; -webkit-text-stroke: 4px #5A3A1E; paint-order: stroke fill; }
+  .first .slogan b { font-weight: 400; color: var(--accent); }
+  .first img { width: 100%; height: 100vh; object-fit: cover; display: block; }
+
+  /* 2 소개 */
+  .intro { display: grid; grid-template-columns: 360px 1fr; gap: 64px; align-items: center; }
+  .intro img { width: 360px; height: 360px; object-fit: cover; }
+  .intro .lead { font-size: var(--s28); font-family: var(--title); line-height: 1.4; margin-bottom: 32px; }
+  .intro h2 { font-size: var(--s28); margin-bottom: 16px; }
+  .tags { margin-top: 24px; color: var(--muted); font-size: var(--s14); letter-spacing: 0.02em; }
+  .tags span { margin-right: 16px; }
+
+  /* 3 특징: 카드 대신 가는 선으로 나눈 세 칸 (벌레 다리·거미줄처럼 가늘게) */
+  .cols { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0 -32px; }
+  .cols > div { padding: 0 32px; border-left: 1px solid var(--line); }
+  .cols > div:first-child { border-left: 0; }
+  .cols img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; margin-bottom: 24px; }
+  .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--line); font-size: var(--s14); color: var(--muted); }
+  .facts b { display: block; color: var(--text); font-size: var(--s17); }
+
+  /* 4 한 판의 흐름: 0초에서 BUG STORM 까지의 시간 막대 */
+  .timeline { position: relative; margin-top: 16px; }
+  .track { position: relative; height: 1px; background: var(--line); margin: 0 0 40px; }
+  .track span { position: absolute; top: -24px; font-size: var(--s14); color: var(--main); transform: translateX(-50%); white-space: nowrap; }
+  .track i { position: absolute; top: -6px; width: 13px; height: 13px; border-radius: 50%; background: var(--bg); border: 1px solid var(--line); transform: translateX(-50%); }
+  /* 눈금은 0~120초 비율. 장면 글은 자기 시간 눈금 바로 아래에서 시작 */
+  .scenes { display: grid; grid-template-columns: 29.2fr 20.8fr 25fr 25fr; }
+  .scenes > div { padding-right: 24px; }
+  .scenes .start { color: var(--muted); font-size: var(--s14); }
+  .scenes .time { color: var(--main); font-size: var(--s14); margin-top: 8px; }
+
+  /* 5 로드맵 */
+  table { width: 100%; border-collapse: collapse; font-size: var(--s17); }
+  th, td { text-align: left; padding: 16px 24px 16px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-family: var(--title); font-weight: 400; color: var(--muted); }
+  td:first-child { font-family: var(--title); font-size: var(--s28); line-height: 1.2; white-space: nowrap; }
+  .word { margin-top: 48px; padding-left: 24px; border-left: 1px solid var(--line); }
+  .word b { font-family: var(--title); font-weight: 400; display: block; color: var(--muted); }
+
+  /* 6 자주 묻는 질문 */
+  details { border-top: 1px solid var(--line); padding: 24px 0; }
+  details:last-of-type { border-bottom: 1px solid var(--line); }
+  summary { font-family: var(--title); font-size: var(--s28); line-height: 1.2; cursor: pointer; list-style: none; display: flex; justify-content: space-between; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; color: var(--muted); }
+  details[open] summary::after { content: "−"; }
+  details p { margin-top: 16px; color: var(--muted); max-width: 720px; }
+
+  /* 7 버튼: 페이지의 상자는 이것 하나 */
+  .play { display: grid; grid-template-columns: 1fr 240px; gap: 64px; align-items: center; }
+  .play .box { padding: 48px; border: 2px solid var(--line); }
+  .play h2 { margin-bottom: 16px; }
+  .btn { display: inline-block; margin-top: 32px; padding: 16px 48px; border-radius: 999px; background: var(--accent); color: var(--bg); font-family: var(--title); font-size: var(--s28); text-decoration: none; }
+  .play img { width: 240px; height: 427px; object-fit: cover; display: block; }
+
+  footer { scroll-snap-align: end; padding: 48px 32px 120px; font-size: var(--s14); color: var(--muted); border-top: 1px solid var(--line); }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 32px; }
+
+  /* 아래 고정 바: 왼쪽 게임 이름, 오른쪽 버튼 하나 */
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: flex; justify-content: space-between; align-items: center; padding: 16px 32px; background: var(--bg); border-top: 1px solid var(--line); }
+  .bar .title { font-family: var(--title); font-size: var(--s28); line-height: 1; }
+  .bar .btn { margin: 0; padding: 8px 32px; font-size: var(--s17); }
+
+  /* 오른쪽 거미줄: 지금 섹션에 무당벌레 점이 내려와 있음. 누르면 이동 */
+  .thread { position: fixed; right: 32px; top: 50%; transform: translateY(-50%); z-index: 10; display: flex; flex-direction: column; gap: 24px; }
+  .thread::before { content: ""; position: absolute; left: 50%; top: -100vh; bottom: 0; width: 1px; background: var(--muted); opacity: 0.5; }
+  .thread a { position: relative; width: 9px; height: 9px; border-radius: 50%; background: var(--bg); border: 1px solid var(--muted); }
+  .thread a.on { background: var(--accent); border-color: var(--accent); }
+
+  @media (max-width: 760px) {
+    html { scroll-snap-type: none; }
+    section { min-height: auto; padding: 64px 24px; }
+    .first { grid-template-columns: 1fr; }
+    .first .name { padding: 48px 24px 32px; }
+    .first h1 { font-size: var(--s56); -webkit-text-stroke: 4px #5A3A1E; }
+    .first .slogan { font-size: var(--s28); -webkit-text-stroke: 3px #5A3A1E; }
+    .first img { height: 56vw; }
+    h2 { font-size: 40px; margin-bottom: 32px; }
+    .intro, .cols, .facts, .scenes, .play { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+    .cols { margin: 0; }
+    .scenes > div[aria-hidden] { display: none; }
+    .intro img { width: 100%; max-width: 360px; height: auto; aspect-ratio: 1; }
+    .play img { width: 60%; height: auto; }
+    .cols > div { padding: 0 0 32px; border-left: 0; border-bottom: 1px solid var(--line); }
+    .track { display: none; }
+    th:nth-child(3), td:nth-child(3) { display: none; }
+    .thread { display: none; }
+    .bar { padding: 12px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<section class="first" id="s1">
+  <div class="name">
+    <h1>BugsBugs</h1>
+    <p class="slogan">피하고, 버티고, <b>쾅!</b></p>
+  </div>
+  <img src="images/cover.png" alt="숲 바닥 가운데 꽃잎을 두른 노란 무당벌레와 주변의 딱정벌레, 지렁이, 거미">
+</section>
+
+<section id="s2">
+  <div class="wrap intro">
+    <img src="images/hero.png" alt="분홍 꽃잎 세 장을 두른 노란 무당벌레 (주인공)">
+    <div>
+      <p class="lead">BugsBugs는 떨어지는 벌레를 피해 숲 바닥에서 오래 버티는 모바일 웹 아케이드다.<br><span class="muted">설치 없이 링크를 눌러 바로 한 판 해 보기.</span></p>
+      <h2>벌레 떼 속에서 살아남는 무당벌레</h2>
+      <p class="muted">숲 바닥 위로 딱정벌레, 지렁이, 거미가 몰려온다.<br>화면을 끌어 피하고, 방패를 톡 누르면 쾅, 꾹 누르면 무적.<br>오래 버틸수록 빨라지고, 새로운 벌레가 나타난다.</p>
+      <p class="tags"><span>#벌레피하기</span><span>#방패쾅</span><span>#숲속아케이드</span></p>
+    </div>
+  </div>
+</section>
+
+<section id="s3">
+  <div class="wrap">
+    <h2>특징</h2>
+    <div class="cols">
+      <div>
+        <img src="images/dodge.png" alt="지렁이 경고 구역과 벌레 사이를 빠져나가는 장면">
+        <h3>손가락 하나로 피하기</h3>
+        <p class="muted">화면 어디든 누르고 끌면 그 자리가 조이스틱. 아슬아슬하게 벌레 사이를 빠져나간다.</p>
       </div>
-      <div id="unity-warning"> </div>
-      <div id="unity-footer">
-        <div id="unity-logo-title-footer"></div>
-        <div id="unity-fullscreen-button"></div>
-        <div id="unity-build-title">BugsBugs</div>
+      <div>
+        <img src="images/shield.png" alt="방패 쾅! 충격파에 납작해진 벌레들">
+        <h3>방패 하나, 기술 둘</h3>
+        <p class="muted">톡 누르면 주변 벌레를 날려버리는 방패 쾅, 꾹 누르면 잠깐 무적. 언제 쓸지 고르는 게 실력.</p>
+      </div>
+      <div>
+        <img src="images/bugs.png" alt="등장하는 벌레들과 반격 아이템">
+        <h3>다섯 단계의 벌레 떼</h3>
+        <p class="muted">지그재그 벌레, 지렁이, 쫓아오는 날벌레, 거미가 차례로 등장. 꽃과 콩벌레로 반격도 할 수 있다.</p>
       </div>
     </div>
-    <script>
-      var canvas = document.querySelector("#unity-canvas");
+    <div class="facts">
+      <p><b>핵심 메커닉</b>회피, 방패 쾅(탭) / 무적(홀드), 아이템 반격</p>
+      <p><b>플랫폼과 출시</b>휴대폰·PC 웹 브라우저 (WebGL). 지금 플레이 가능</p>
+    </div>
+  </div>
+</section>
 
-      // Shows a temporary message banner/ribbon for a few seconds, or
-      // a permanent error message on top of the canvas if type=='error'.
-      // If type=='warning', a yellow highlight color is used.
-      // Modify or remove this function to customize the visually presented
-      // way that non-critical warnings and error messages are presented to the
-      // user.
-      function unityShowBanner(msg, type) {
-        var warningBanner = document.querySelector("#unity-warning");
-        function updateBannerVisibility() {
-          warningBanner.style.display = warningBanner.children.length ? 'block' : 'none';
-        }
-        var div = document.createElement('div');
-        div.innerHTML = msg;
-        warningBanner.appendChild(div);
-        if (type == 'error') div.style = 'background: red; padding: 10px;';
-        else {
-          if (type == 'warning') div.style = 'background: yellow; padding: 10px;';
-          setTimeout(function() {
-            warningBanner.removeChild(div);
-            updateBannerVisibility();
-          }, 5000);
-        }
-        updateBannerVisibility();
-      }
+<section id="s4">
+  <div class="wrap">
+    <h2>한 판의 흐름</h2>
+    <div class="timeline">
+      <div class="track" aria-hidden="true">
+        <span style="left:0; transform:none">0초</span><i style="left:0; transform:none"></i>
+        <span style="left:29.2%">35초</span><i style="left:29.2%"></i>
+        <span style="left:50%">60초</span><i style="left:50%"></i>
+        <span style="left:75%">90초</span><i style="left:75%"></i>
+      </div>
+      <div class="scenes">
+        <div aria-hidden="true"></div>
+        <div><h3>1 피한다</h3><p class="muted">빨간 경고 줄 뒤로 지렁이가 가로질러 온다.</p><p class="time">35초 · LV3</p></div>
+        <div><h3>2 막는다</h3><p class="muted">날벌레에 둘러싸이면 방패를 톡, 한꺼번에 쾅.</p><p class="time">60초 · LV4</p></div>
+        <div><h3>3 버틴다</h3><p class="muted">BUG STORM. 거미가 줄을 타고 내려온다.</p><p class="time">90초부터 · LV5</p></div>
+      </div>
+    </div>
+  </div>
+</section>
 
-      var buildUrl = "Build";
-      var loaderUrl = buildUrl + "/docs.loader.js";
-      var config = {
-        arguments: [],
-        dataUrl: buildUrl + "/docs.data",
-        frameworkUrl: buildUrl + "/docs.framework.js",
-        codeUrl: buildUrl + "/docs.wasm",
-        streamingAssetsUrl: "StreamingAssets",
-        companyName: "DefaultCompany",
-        productName: "BugsBugs",
-        productVersion: "1.0",
-        showBanner: unityShowBanner,
-        // errorHandler: function(err, url, line) {
-        //    alert("error " + err + " occurred at line " + line);
-        //    // Return 'true' if you handled this error and don't want Unity
-        //    // to process it further, 'false' otherwise.
-        //    return true;
-        // },
-      };
+<section id="s5">
+  <div class="wrap">
+    <h2>로드맵</h2>
+    <table>
+      <tr><th>단계</th><th>결과물</th><th>확인 기준</th><th>지금 상태</th></tr>
+      <tr><td>지금</td><td>웹 버전 v1.1: 게스트 로그인, 최고 점수 서버 저장, 광고 보고 이어하기</td><td>휴대폰 브라우저에서 로그인부터 게임오버까지 한 판 완료</td><td>플레이 가능</td></tr>
+      <tr><td>다음</td><td>랭킹 (서버에 저장된 점수로 순위)</td><td>랭킹 화면에서 내 순위 확인</td><td>준비 중, 날짜 미정</td></tr>
+      <tr><td>출시</td><td>미정</td><td>아직 정하지 않음</td><td>미정</td></tr>
+      <tr><td>이후</td><td>미정</td><td>아직 정하지 않음</td><td>미정</td></tr>
+    </table>
+    <p class="word"><b>개발자 한마디</b>게임 전공 학생 한 명이 혼자 만든다. 짧은 한 판이 “한 판 더”로 이어지는지 확인하고 싶다.</p>
+  </div>
+</section>
 
-      // By default, Unity keeps WebGL canvas render target size matched with
-      // the DOM size of the canvas element (scaled by window.devicePixelRatio)
-      // Set this to false if you want to decouple this synchronization from
-      // happening inside the engine, and you would instead like to size up
-      // the canvas DOM size and WebGL render target sizes yourself.
-      // config.matchWebGLToCanvasSize = false;
+<section id="s6">
+  <div class="wrap">
+    <h2>자주 묻는 질문</h2>
+    <details><summary>어떤 게임인가요?</summary><p>위에서 몰려오는 벌레를 피해 무당벌레로 오래 버티는 세로 화면 아케이드. 1초 버틸 때마다 10점, 벌레를 잡으면 20점.</p></details>
+    <details><summary>한 판은 얼마나 걸리나요?</summary><p>실력에 따라 다름. 오래 버틸수록 레벨이 오르고, 약 90초가 지나면 마지막 단계 BUG STORM이 시작된다.</p></details>
+    <details><summary>어떤 기기에서 할 수 있나요?</summary><p>휴대폰과 PC의 웹 브라우저. 설치는 필요 없다. 휴대폰은 세로로 들고 하는 것을 권장.</p></details>
+    <details><summary>언제 해 볼 수 있나요?</summary><p>지금 바로. 아래 버튼을 누르면 웹 브라우저에서 플레이할 수 있다. 랭킹은 준비 중이고 날짜는 미정.</p></details>
+    <details><summary>가격은 얼마인가요?</summary><p>무료. 결과 화면에서 원하면 광고를 보고 이어서 할 수 있다. 광고는 수업 실습용 테스트 광고.</p></details>
+  </div>
+</section>
 
-      // If you would like all file writes inside Unity Application.persistentDataPath
-      // directory to automatically persist so that the contents are remembered when
-      // the user revisits the site the next time, uncomment the following line:
-      // config.autoSyncPersistentDataPath = true;
-      // This autosyncing is currently not the default behavior to avoid regressing
-      // existing user projects that might rely on the earlier manual
-      // JS_FileSystem_Sync() behavior, but in future Unity version, this will be
-      // expected to change.
+<section id="s7">
+  <div class="wrap play">
+    <div class="box">
+      <h2>지금 플레이하기</h2>
+      <p class="muted">설치 없이 휴대폰·PC 브라우저에서 바로. 게스트 로그인 후 시작.</p>
+      <a class="btn" href="https://networkmiddleproject-bugsbugs.hyn335.workers.dev/">지금 플레이하기</a>
+    </div>
+    <img src="images/screen-lobby.png" alt="실제 게임 로비 화면: 걷는 무당벌레, BugsBugs 로고, TAP TO START">
+  </div>
+</section>
 
-      if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
-        // Mobile device style: fill the whole browser client area with the game canvas:
+<footer>
+  <div class="wrap">
+    <span>수업 과제로 만든 게임. 이 페이지의 이미지는 모두 게임 속 그림으로 만든 것.</span>
+    <a href="privacy.html">개인정보 처리방침</a>
+    <a href="terms.html">이용약관</a>
+    <span>글꼴: 주아체 (Google Fonts, SIL OFL 1.1)</span>
+  </div>
+</footer>
 
-        var meta = document.createElement('meta');
-        meta.name = 'viewport';
-        meta.content = 'width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, shrink-to-fit=yes';
-        document.getElementsByTagName('head')[0].appendChild(meta);
-        document.querySelector("#unity-container").className = "unity-mobile";
-        canvas.className = "unity-mobile";
+<div class="bar">
+  <span class="title">BugsBugs</span>
+  <a class="btn" href="https://networkmiddleproject-bugsbugs.hyn335.workers.dev/">지금 플레이하기</a>
+</div>
 
-        // To lower canvas resolution on mobile devices to gain some
-        // performance, uncomment the following line:
-        // config.devicePixelRatio = 1;
+<nav class="thread" aria-label="섹션 이동">
+  <a href="#s1" aria-label="첫 화면"></a>
+  <a href="#s2" aria-label="소개"></a>
+  <a href="#s3" aria-label="특징"></a>
+  <a href="#s4" aria-label="한 판의 흐름"></a>
+  <a href="#s5" aria-label="로드맵"></a>
+  <a href="#s6" aria-label="자주 묻는 질문"></a>
+  <a href="#s7" aria-label="지금 플레이하기"></a>
+</nav>
 
-
-      } else {
-        // Desktop style: Render the game canvas in a window that can be maximized to fullscreen:
-        canvas.style.width = "480px";
-        canvas.style.height = "854px";
-      }
-
-      document.querySelector("#unity-loading-bar").style.display = "block";
-
-      var script = document.createElement("script");
-      script.src = loaderUrl;
-      script.onload = () => {
-        createUnityInstance(canvas, config, (progress) => {
-          document.querySelector("#unity-progress-bar-full").style.width = 100 * progress + "%";
-              }).then((unityInstance) => {
-                document.querySelector("#unity-loading-bar").style.display = "none";
-                document.querySelector("#unity-fullscreen-button").onclick = () => {
-                  unityInstance.SetFullscreen(1);
-                };
-
-              }).catch((message) => {
-                alert(message);
-              });
-            };
-
-      document.body.appendChild(script);
-
-    </script>
-  </body>
+<script>
+  // 지금 보고 있는 섹션의 점을 무당벌레 노랑으로
+  var dots = document.querySelectorAll(".thread a");
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (!e.isIntersecting) return;
+      dots.forEach(function (d) { d.classList.toggle("on", d.getAttribute("href") === "#" + e.target.id); });
+    });
+  }, { threshold: 0.55 });
+  document.querySelectorAll("section").forEach(function (s) { io.observe(s); });
+</script>
+</body>
 </html>

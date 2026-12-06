@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BugsBugs 개인정보 처리방침</title>
+<link rel="icon" href="images/icon.png">
+<style>
+  @font-face { font-family: "Jua"; src: url("fonts/Jua-Regular.ttf") format("truetype"); font-display: swap; }
+  :root { --bg: #1F3518; --text: #FFF6DC; --muted: #C9D8B4; --line: #D0955C; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; font-size: 17px; line-height: 1.8; word-break: keep-all; }
+  main { max-width: 760px; margin: 0 auto; padding: 96px 24px; }
+  a { color: inherit; }
+  .back { font-size: 14px; color: var(--muted); }
+  h1 { font-family: "Jua", sans-serif; font-weight: 400; font-size: 56px; line-height: 1.2; margin: 24px 0 8px; }
+  h2 { font-family: "Jua", sans-serif; font-weight: 400; font-size: 28px; margin: 48px 0 16px; padding-top: 24px; border-top: 1px solid var(--line); }
+  p, li { color: var(--muted); }
+  ul { padding-left: 20px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; }
+  th, td { text-align: left; padding: 8px 16px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--muted); }
+  th { color: var(--text); font-weight: 400; }
+  .date { margin-top: 48px; font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="index.html">← BugsBugs</a>
+  <h1>개인정보 처리방침</h1>
+  <p>BugsBugs(이하 “게임”)는 게임 전공 학생 한 명이 수업 과제로 만든 무료 웹 게임입니다. 게임은 이름, 이메일, 전화번호처럼 사람을 알아볼 수 있는 정보를 받지 않으며, 게임을 이어서 하고 점수를 저장하는 데 필요한 최소한의 정보만 다룹니다.</p>
+
+  <h2>1. 처리하는 정보</h2>
+  <table>
+    <tr><th>정보</th><th>언제</th><th>어디에</th></tr>
+    <tr><td>손님 ID (무작위로 만들어지는 익명 계정 번호)와 손님 이름 (“손님” + ID 앞 6자리)</td><td>GUEST LOGIN 을 누를 때</td><td>Google Firebase</td></tr>
+    <tr><td>최고 점수</td><td>판이 끝날 때 (서버 기록보다 높을 때만)</td><td>Google Firebase</td></tr>
+    <tr><td>광고를 본 횟수 (전면 광고, 보상형 광고)</td><td>광고가 표시될 때</td><td>Google Firebase</td></tr>
+    <tr><td>로그인 유지 정보, 최고 점수, 소리 설정, 조작 안내를 본 여부, 이어하기를 쓴 날짜와 횟수</td><td>게임을 하는 동안</td><td>이용자 기기의 브라우저 저장소</td></tr>
+  </table>
+  <p>게임과 이 페이지를 전달하는 호스팅 서비스(Cloudflare, GitHub Pages)는 보안과 운영을 위해 접속 기록(IP 주소, 접속 시각 등)을 각 회사의 정책에 따라 처리할 수 있습니다.</p>
+
+  <h2>2. 이용 목적</h2>
+  <ul>
+    <li>다시 접속했을 때 같은 손님으로 이어서 하기</li>
+    <li>최고 점수 저장 (준비 중인 랭킹에도 사용 예정)</li>
+    <li>광고 표시 횟수 확인 (수업 실습)</li>
+  </ul>
+
+  <h2>3. 보관 기간과 삭제</h2>
+  <p>서버에 저장된 정보는 수업이 끝나 서비스를 닫을 때 삭제합니다. 그 전이라도 삭제를 원하면 아래 메일로 로비 왼쪽 위에 보이는 손님 이름을 알려 주시면 지웁니다. 기기에 저장된 정보는 브라우저의 사이트 데이터 삭제로 언제든 지울 수 있습니다.</p>
+
+  <h2>4. 제3자 제공과 처리 위탁</h2>
+  <p>처리하는 정보를 다른 사람이나 회사에 팔거나 제공하지 않습니다. 저장과 전달에 아래 서비스를 사용합니다.</p>
+  <ul>
+    <li>Google Firebase (익명 로그인, Realtime Database): 손님 ID, 손님 이름, 최고 점수, 광고 횟수 저장</li>
+    <li>Cloudflare Workers: 게임 파일 전달</li>
+    <li>GitHub Pages: 이 소개 페이지 전달</li>
+  </ul>
+
+  <h2>5. 광고</h2>
+  <p>게임에 나오는 광고는 수업 실습용 테스트 광고입니다. 실제 광고 네트워크에 연결되지 않으며, 광고를 위해 외부로 보내는 정보는 없습니다.</p>
+
+  <h2>6. 아동의 이용</h2>
+  <p>게임은 나이를 확인하지 않으며, 사람을 알아볼 수 있는 정보를 받지 않습니다.</p>
+
+  <h2>7. 문의</h2>
+  <p>개인정보에 관한 문의와 삭제 요청: <a href="mailto:hyn335@g.shingu.ac.kr">hyn335@g.shingu.ac.kr</a></p>
+
+  <p class="date">시행일: 2026년 12월 6일</p>
+</main>
+</body>
+</html>
