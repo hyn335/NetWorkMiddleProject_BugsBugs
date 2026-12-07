@@ -267,6 +267,7 @@ public class DummyIAP : MonoBehaviour
     }
 
     // ---------- 결제 창 (코드로 직접 그림)
+    Font koFont;                                   // 결제 창 글꼴 (BugsBugs 추가)
     void OnGUI()
     {
         if (screen == Screen_.None) return;
@@ -284,6 +285,9 @@ public class DummyIAP : MonoBehaviour
         GUIStyle big = new GUIStyle(GUI.skin.label) { fontSize = unit, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
         big.normal.textColor = new Color(0.1f, 0.16f, 0.24f);
         GUIStyle button = new GUIStyle(GUI.skin.button) { fontSize = Mathf.RoundToInt(unit * 0.8f) };
+        // BugsBugs 추가: 웹 빌드의 기본 글꼴엔 한글이 없어서 글자가 빈칸으로 나옴 → 게임 글꼴(주아) 사용 (DummyAds 와 같은 처리)
+        if (koFont == null) koFont = Resources.Load<Font>("BugsBugs/Font");
+        if (koFont != null) { small.font = koFont; big.font = koFont; big.fontStyle = FontStyle.Normal; button.font = koFont; }
 
         GUI.Label(new Rect(card.x, card.y + unit * 0.6f, w, unit * 1.2f), "테스트 결제 (실제 결제 아님)", small);
         GUI.Label(new Rect(card.x, card.y + unit * 2.2f, w, unit * 1.6f), current.title, big);

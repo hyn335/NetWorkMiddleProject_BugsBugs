@@ -82,7 +82,7 @@
 - Firebase 규칙에 `adstats` 블록은 사용자가 콘솔에서 추가함
 
 ## 더미 결제 (2026-12-02 추가, 2026-12-03 13강 DummyIAP 로 교체)
-- 처음엔 직접 만든 `DummyStore.cs` + `Inventory.cs` (기기 저장) 였는데, 13강 과제에 맞춰 **수업 배포 모듈 `DummyIAP.cs` 로 교체하고 둘은 지움** (결제 모듈이 두 개가 되지 않게). DummyIAP.cs 는 받은 파일 그대로 (고치지 않음)
+- 처음엔 직접 만든 `DummyStore.cs` + `Inventory.cs` (기기 저장) 였는데, 13강 과제에 맞춰 **수업 배포 모듈 `DummyIAP.cs` 로 교체하고 둘은 지움** (결제 모듈이 두 개가 되지 않게). DummyIAP.cs 는 받은 파일 그대로 — 단 2026-12-08 결제 창(OnGUI) 글꼴만 주아로 바꿈 (웹 기본 글꼴엔 한글이 없어 "테스트 결제", 상품 이름, 취소/결제하기가 빈칸으로 나왔음. DummyAds 와 같은 처리)
 - DummyIAP 는 BugsBugsGame.Start 가 없으면 **따로 오브젝트 "DummyIAP"** 를 만들어 붙임 (DontDestroyOnLoad 라 게임 오브젝트에 붙이면 안 됨). dbUrl = ScoreSaver 주소, 상품 목록도 코드에서 넣음. Start 마다 `DummyIAP.Init(uid, idToken, OnIapReady)` → 서버의 코인·보유 상품 읽기 (= 구매 복원, 계정 기준). `OnChanged = OnIapChanged`, OnDestroy 에서 null
 - 상품: 소모성 `coin_100` (코인 100개, 1,200원) / 비소모성 `map_desert` · `map_snow` · `map_autumn` (각 1,200원), `no_ads` 3,300원 (예전 id `remove_ads` 는 안 씀). 가격·이름은 `DummyIAP.GetProduct` 에서 받아 표시
 - 결과 처리 (`OnPurchaseResult`): Success (맵 바로 적용) / Pending ("결제 대기 중", 나중에 OnChanged 로 갱신) / Cancelled / AlreadyOwned / Failed
