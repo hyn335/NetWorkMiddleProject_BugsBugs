@@ -82,7 +82,7 @@
   .tick.key::after { background: var(--line); }
   .tick:first-child { transform: none; text-align: left; }
   .tick:first-child::after { margin-left: 0; }
-  .scenes { display: grid; grid-template-columns: 29.2fr 20.8fr 25fr 25fr; }
+  .scenes { display: grid; grid-template-columns: 11.5fr 27fr 38.4fr 23.1fr; }
   .scenes > div { padding-right: 24px; }
   .scenes .when { display: none; color: var(--main); font-size: var(--s14); margin-bottom: 4px; }
   .scenes .lead { color: var(--muted); font-size: var(--s14); padding-top: 6px; }
@@ -145,7 +145,7 @@
     .cols { margin: 0; }
     .cols > div { padding: 0 0 32px; border-left: 0; border-bottom: 1px solid var(--line); }
     .cols > div:last-child { border-bottom: 0; padding-bottom: 0; }
-    .track, .scenes .lead { display: none; }
+    .track, .scenes .lead, .scenes > div[aria-hidden] { display: none; }
     .scenes .when { display: block; }
     .scenes > div { padding: 0 0 0 16px; border-left: 2px solid var(--line); }
     table, tbody, tr, td { display: block; width: 100%; }
@@ -179,7 +179,7 @@
     <img src="images/hero.jpg" alt="분홍 꽃잎 세 장을 두른 노란 무당벌레 (주인공)" loading="lazy">
     <div>
       <h2>벌레 떼 속에서 살아남는 무당벌레</h2>
-      <p class="muted">숲 바닥 위로 딱정벌레, 지렁이, 거미가 몰려온다.<br>화면을 끌어 피하고, 방패를 톡 누르면 쾅, 꾹 누르면 무적.<br>오래 버틸수록 빨라지고, 새로운 벌레가 나타난다.</p>
+      <p class="muted">숲 바닥 위로 딱정벌레, 쇠똥구리, 개미 떼, 거미가 몰려온다.<br>화면을 끌어 피하고, 방패를 톡 누르면 쾅, 꾹 누르면 무적.<br>오래 버틸수록 빨라지고, 새로운 벌레가 나타난다.</p>
       <p class="tags"><span>#벌레피하기</span><span>#방패쾅</span><span>#숲속아케이드</span></p>
     </div>
   </div>
@@ -200,9 +200,9 @@
         <p class="muted">톡 누르면 주변 벌레를 날려버리는 방패 쾅, 꾹 누르면 잠깐 무적. 언제 쓸지 고르는 게 실력.</p>
       </div>
       <div>
-        <img src="images/bugs.jpg" alt="등장하는 벌레들과 반격 아이템" loading="lazy">
-        <h3>다섯 단계의 벌레 떼</h3>
-        <p class="muted">지그재그 벌레, 지렁이, 쫓아오는 날벌레, 거미가 차례로 등장. 꽃과 콩벌레로 반격도 할 수 있다.</p>
+        <img src="images/bugs.jpg" alt="등장하는 벌레들과 반격 아이템 일부" loading="lazy">
+        <h3>열 단계의 벌레 떼</h3>
+        <p class="muted">지그재그 벌레, 쇠똥구리, 지렁이, 개미 행렬, 쫓아오는 날벌레, 거미가 차례로 등장. 꽃, 콩벌레, 민들레 씨앗, 꿀벌 친구로 반격도 할 수 있다.</p>
       </div>
     </div>
     <div class="facts">
@@ -215,18 +215,24 @@
 <section id="s4">
   <div class="wrap">
     <h2>한 판의 흐름</h2>
+    <!-- 0~260초 비율. 레벨 10단계마다 점, 장면 세 개의 시각만 글자로 -->
     <div class="track" aria-hidden="true">
-      <span class="tick" style="left:0">0초 · LV1</span>
-      <span class="tick" style="left:12.5%">15초 · LV2</span>
-      <span class="tick key" style="left:29.2%">35초 · LV3</span>
-      <span class="tick key" style="left:50%">60초 · LV4</span>
-      <span class="tick key" style="left:75%">90초 · LV5</span>
+      <span class="tick" style="left:0">0초</span>
+      <span class="tick" style="left:5.8%">&nbsp;</span>
+      <span class="tick key" style="left:11.5%">30초 · LV3</span>
+      <span class="tick" style="left:19.2%">&nbsp;</span>
+      <span class="tick" style="left:28.8%">&nbsp;</span>
+      <span class="tick key" style="left:38.5%">100초 · LV6</span>
+      <span class="tick" style="left:50%">&nbsp;</span>
+      <span class="tick" style="left:63.5%">&nbsp;</span>
+      <span class="tick key" style="left:76.9%">200초 · LV9</span>
+      <span class="tick" style="left:96.2%">LV10</span>
     </div>
     <div class="scenes">
-      <p class="lead">빨간 딱정벌레가 천천히 떨어지며 시작. 15초쯤 지그재그 벌레가 섞인다.</p>
-      <div><p class="when">35초 · LV3</p><h3>1 피한다</h3><p class="muted">빨간 경고 줄 뒤로 지렁이가 가로질러 온다.</p></div>
-      <div><p class="when">60초 · LV4</p><h3>2 막는다</h3><p class="muted">날벌레에 둘러싸이면 방패를 톡, 한꺼번에 쾅.</p></div>
-      <div><p class="when">90초부터 · LV5</p><h3>3 버틴다</h3><p class="muted">BUG STORM. 거미가 줄을 타고 내려온다.</p></div>
+      <div aria-hidden="true"></div>
+      <div><p class="when">30초 · LV3</p><h3>1 피한다</h3><p class="muted">꽃잎도 못 막는 쇠똥 공이 굴러 내려온다.</p></div>
+      <div><p class="when">100초 · LV6</p><h3>2 막는다</h3><p class="muted">날벌레에 둘러싸이면 방패를 톡, 한꺼번에 쾅.</p></div>
+      <div><p class="when">200초부터 · LV9</p><h3>3 버틴다</h3><p class="muted">BUG STORM. 지금까지 나온 벌레가 한꺼번에 몰려온다.</p></div>
     </div>
   </div>
 </section>
@@ -236,7 +242,7 @@
     <h2>로드맵</h2>
     <table>
       <tr><th>단계</th><th>결과물</th><th>확인 기준</th><th>지금 상태</th></tr>
-      <tr><td>지금</td><td>웹 버전 v1.1: 닉네임 로그인, 랭킹(상위 10명), 상점(맵 3개·광고 제거·코인), 광고나 코인으로 이어하기</td><td>휴대폰 브라우저에서 로그인부터 게임오버까지 한 판 완료</td><td>플레이 가능</td></tr>
+      <tr><td>지금</td><td>웹 버전 v1.1: 벌레 10단계·아이템 5종, 닉네임 로그인, 랭킹(상위 10명), 상점(맵 3개·광고 제거·코인), 광고나 코인으로 이어하기</td><td>휴대폰 브라우저에서 로그인부터 게임오버까지 한 판 완료</td><td>플레이 가능</td></tr>
       <tr><td>다음</td><td>캐릭터 꾸미기(스킨), 플레이하며 모은 재화로 아이템 강화</td><td>꾸미기에서 고른 스킨이 게임에 보임</td><td>준비 중, 날짜 미정</td></tr>
       <tr><td>출시</td><td>미정</td><td>아직 정하지 않음</td><td>미정</td></tr>
       <tr><td>이후</td><td>미정</td><td>아직 정하지 않음</td><td>미정</td></tr>
@@ -249,7 +255,7 @@
   <div class="wrap faq">
     <h2>자주 묻는 질문</h2>
     <details><summary>어떤 게임인가요?</summary><p>위에서 몰려오는 벌레를 피해 무당벌레로 오래 버티는 세로 화면 아케이드. 1초 버틸 때마다 10점, 벌레를 잡으면 20점. 최고 점수는 랭킹에 오른다.</p></details>
-    <details><summary>한 판은 얼마나 걸리나요?</summary><p>실력에 따라 다름. 오래 버틸수록 레벨이 오르고, 약 90초가 지나면 마지막 단계 BUG STORM이 시작된다.</p></details>
+    <details><summary>한 판은 얼마나 걸리나요?</summary><p>실력에 따라 다름. 레벨은 10단계이고, 약 200초가 지나면 BUG STORM, 약 250초에 마지막 단계가 시작된다.</p></details>
     <details><summary>어떤 기기에서 할 수 있나요?</summary><p>휴대폰과 PC의 웹 브라우저. 설치는 필요 없다. 휴대폰은 세로로 들고 하는 것을 권장.</p></details>
     <details><summary>언제 해 볼 수 있나요?</summary><p>지금 바로. 아래 버튼을 누르면 웹 브라우저에서 플레이할 수 있다. 캐릭터 꾸미기와 아이템 강화는 준비 중이고 날짜는 미정.</p></details>
     <details><summary>가격은 얼마인가요?</summary><p>무료. 상점의 맵, 광고 제거, 코인은 수업 실습용 테스트 결제라 실제로 돈이 나가지 않는다. 광고도 수업 실습용 테스트 광고.</p></details>
