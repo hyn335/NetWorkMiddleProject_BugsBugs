@@ -64,7 +64,7 @@ public class BugsBugsGame : MonoBehaviour
 
     [Header("Obstacles")]
     public float startFallSpeed = 2f;   // 처음 낙하 속도
-    public float fallSpeedGain = 0.04f; // 1초마다 늘어나는 낙하 속도
+    public float fallSpeedGain = 0.03f; // 1초마다 늘어나는 낙하 속도 (2026-12-04 0.04 -> 0.03 : 레벨 10단계에 맞춰 천천히 빨라지게)
     public float maxFallSpeed = 6f;   // 후반 낙하 속도 상한 (플레이어 이동 3.0 에 맞춰 낮춤)
     public float startSpawnInterval = 0.9f;
     public float minSpawnInterval = 0.3f;
@@ -80,31 +80,51 @@ public class BugsBugsGame : MonoBehaviour
     public float chargerSpeed = 7f;      // 돌진 벌레 가로 속도
     public float chargerSize = 0.9f;     // 거미 크기 (경고 구역 폭)
     public float wormSize = 1.7f;        // 지렁이 그림 크기 (몸 길이는 약 80%)
+    // 쇠똥구리 : 큰 똥공을 굴리며 비스듬히 내려오고 벽에 튕김. 꽃잎·콩벌레로는 안 부서짐 (방패 쾅·꿀벌로는 처치)
+    public float dungSize = 1.7f;        // 그림 크기 (공 지름은 약 54%)
+    public float dungSpeed = 1.3f;       // 내려오는 속도
+    public float dungSideSpeed = 0.9f;   // 옆으로 가는 속도
+    // 개미 행렬 : 개미 여러 마리가 한 줄로 S자를 그리며 내려옴
+    public int antCount = 7;
+    public float antSize = 0.6f;
+    public float antSpacing = 0.5f;      // 개미 사이 간격
+    public float antSpeed = 1.5f;
+    public float antWave = 1.2f;         // S자 좌우 폭 (최대)
 
     // ------------------------------------------------------------ 레벨 디자인
     //  점수가 기준을 넘으면 다음 레벨. (점수 = 1초에 10점 + 꽃잎 처치 보너스)
     //  zigzag / chaser : 떨어지는 벌레 중 해당 종류가 나올 확률
     //  chargerEvery    : 돌진 벌레가 나오는 간격(초), 0 이면 안 나옴
     //  vertical        : 돌진 벌레 중 세로(위에서 아래로) 돌진 확률
+    //  dungEvery       : 쇠똥구리가 나오는 간격(초), 0 이면 안 나옴
+    //  antEvery        : 개미 행렬이 나오는 간격(초), 0 이면 안 나옴
     struct Level
     {
         public int score;
         public string title;
-        public float zigzag, chaser, chargerEvery, vertical;
-        public Level(int score, string title, float zigzag, float chaser, float chargerEvery, float vertical)
+        public float zigzag, chaser, chargerEvery, vertical, dungEvery, antEvery;
+        public Level(int score, string title, float zigzag, float chaser, float chargerEvery, float vertical, float dungEvery = 0f, float antEvery = 0f)
         {
             this.score = score; this.title = title;
             this.zigzag = zigzag; this.chaser = chaser; this.chargerEvery = chargerEvery; this.vertical = vertical;
+            this.dungEvery = dungEvery; this.antEvery = antEvery;
         }
     }
 
+    // 2026-12-04 : 5단계 -> 10단계. 새 벌레를 하나씩 천천히 보여 주고, 같은 벌레도 뒤로 갈수록 자주
     static readonly Level[] Levels =
     {
-        new Level(  0, "",              0f,    0f,    0f,   0f),    // LV1 (0~15초)  : 기본 벌레만. 조작 익히기
-        new Level(150, "ZIGZAG BUGS!",  0.30f, 0f,    0f,   0f),    // LV2 (~15초)   : 지그재그 등장
-        new Level(350, "EARTHWORMS!",   0.30f, 0f,    8f,   0f),    // LV3 (~35초)   : 경고 후 지렁이가 꿈틀거리며 가로로 지나감
-        new Level(600, "CHASER BUGS!",  0.35f, 0.15f, 6.5f, 0f),    // LV4 (~60초)   : 플레이어를 따라오는 벌레
-        new Level(900, "BUG STORM!",    0.40f, 0.20f, 5f,   0.4f),  // LV5 (~90초)   : 거미가 줄 타고 내려왔다 올라감 추가, 전부 자주
+        //          점수  이름              지그재그 추적   지렁이·거미 세로  쇠똥   개미
+        new Level(   0, "",                0f,    0f,    0f,   0f),             // LV1  : 기본 벌레만. 조작 익히기
+        new Level( 150, "ZIGZAG BUGS!",    0.25f, 0f,    0f,   0f),             // LV2  : 지그재그
+        new Level( 300, "DUNG BEETLE!",    0.25f, 0f,    0f,   0f,   10f),      // LV3  : 쇠똥구리 (큰 공, 꽃잎으로 안 부서짐)
+        new Level( 500, "EARTHWORMS!",     0.25f, 0f,    9f,   0f,   12f),      // LV4  : 지렁이
+        new Level( 750, "ANT PARADE!",     0.28f, 0f,    10f,  0f,   12f,  13f),// LV5  : 개미 행렬
+        new Level(1000, "CHASER BUGS!",    0.3f,  0.12f, 9f,   0f,   12f,  13f),// LV6  : 추적 벌레
+        new Level(1300, "SPIDERS!",        0.3f,  0.12f, 7.5f, 0.35f, 11f, 12f),// LV7  : 거미
+        new Level(1650, "BIG PARADE!",     0.32f, 0.15f, 7f,   0.35f, 8f,  10f),// LV8  : 쇠똥구리·개미 자주
+        new Level(2000, "BUG STORM!",      0.35f, 0.18f, 6f,   0.4f,  7f,  9f), // LV9  : 전부 자주
+        new Level(2500, "BUG KING!",       0.4f,  0.2f,  5f,   0.45f, 6f,  8f), // LV10 : 마지막
     };
 
     [Header("Shield")]
@@ -137,6 +157,14 @@ public class BugsBugsGame : MonoBehaviour
     public float rollDuration = 2.5f;
     public float rollSpeed = 6.5f;
     public float rollSize = 0.6f;
+    // 민들레 씨앗 : 먹으면 잠깐 빨라짐 (등에 씨앗이 붙어 나풀거림)
+    public float speedDuration = 5f;
+    public float speedBoost = 1.5f;     // 이동 속도 배수
+    // 꿀벌 친구 : 화면 아래에서 무당벌레 두 배만 한 꿀벌이 나와 천천히 위로 날아가며 닿는 벌레를 전부 처치
+    public float beeSize = 1.5f;        // 그림 크기 (무당벌레 0.7 의 약 2배)
+    public float beeSpeed = 1.1f;       // 위로 올라가는 속도 (화면 끝까지 약 8초)
+    public float beeFollow = 0.8f;      // 무당벌레 x 쪽으로 따라가는 속도
+    public float beeKillRadius = 0.62f; // 처치 범위
 
     // ------------------------------------------------------------ 색상
     static readonly Color BgColor       = new Color32(0xD8, 0xEE, 0xC0, 0xFF);
@@ -160,7 +188,7 @@ public class BugsBugsGame : MonoBehaviour
     enum State { Title, Playing, Paused, Dying, Result }
     State state;
 
-    enum BugKind { Basic, Zigzag, Chaser, Charger, ChargerDown }
+    enum BugKind { Basic, Zigzag, Chaser, Charger, ChargerDown, Dung, Ant }
 
     class Obstacle
     {
@@ -175,6 +203,8 @@ public class BugsBugsGame : MonoBehaviour
         public float walkOffset;      // 걸음 박자 어긋나게
         public int phase;             // 거미 : 0 내려옴, 1 매달림, 2 올라감
         public float targetY, hangT;  // 거미가 멈출 높이, 매달린 시간
+        public float vx;              // 쇠똥구리 : 옆으로 가는 속도 (벽에 닿으면 부호가 바뀜)
+        public float pathS, wave, waveFreq, wavePhase; // 개미 : 줄을 따라 간 거리, S자 폭·빠르기·시작 위치
     }
 
     // 돌진 벌레 경고선
@@ -194,9 +224,9 @@ public class BugsBugsGame : MonoBehaviour
     Sprite[][] bugFrames; // BugKind 순서, 종류마다 걸음 그림 3장
     Sprite whiteSprite;
     int level;           // Levels 배열 인덱스
-    float chargerTimer, levelBannerTimer;
+    float chargerTimer, levelBannerTimer, dungTimer, antTimer;
 
-    enum ItemType { Orbit, Shot, Roll }
+    enum ItemType { Orbit, Shot, Roll, Speed, Bee }
 
     // 굴러가는 콩벌레 (적에 닿아도 안 사라지고 관통)
     class Roller
@@ -230,7 +260,15 @@ public class BugsBugsGame : MonoBehaviour
 
     readonly List<Item> items = new List<Item>();
     readonly Stack<Item> itemPool = new Stack<Item>();
-    readonly List<ItemType> itemBag = new List<ItemType>(); // 아이템 순서 주머니 (3종을 한 번씩 섞어서 꺼냄)
+    readonly List<ItemType> itemBag = new List<ItemType>(); // 아이템 순서 주머니 (5종을 한 번씩 섞어서 꺼냄)
+    // 민들레 (빨라짐) / 꿀벌 친구
+    Sprite dandelionSprite, seedSprite;
+    Sprite[] beeFrames;
+    SpriteRenderer[] speedSeeds; // 빨라진 동안 무당벌레 등에 붙는 씨앗
+    float speedTimer;
+    class BeeBuddy { public Transform tr; public SpriteRenderer sr; public float t; }
+    readonly List<BeeBuddy> bees = new List<BeeBuddy>();
+    readonly Stack<BeeBuddy> beePool = new Stack<BeeBuddy>();
     readonly List<Bullet> bullets = new List<Bullet>();
     readonly Stack<Bullet> bulletPool = new Stack<Bullet>();
     SpriteRenderer[] orbitPetals;
@@ -507,6 +545,8 @@ public class BugsBugsGame : MonoBehaviour
             LoadOrMake("BugsBugs/ObstacleChaser",  ChaserFill,   ChaserBorder,   BugsArt.BeetleStyle.Wings),
             LoadOrBakeFrames("BugsBugs/ObstacleCharger", BugsArt.BakeWiggle(96, BugsArt.Worm)), // 가로 돌진 = 지렁이 (꿈틀 4장)
             LoadOrBake("BugsBugs/ObstacleSpider", BugsArt.Spider),                             // 세로 돌진 = 거미
+            LoadOrBakeFrames("BugsBugs/ObstacleDung", BugsArt.BakeWiggle(128, BugsArt.DungBeetle)), // 쇠똥구리 (공이 굴러가는 4장)
+            LoadOrBake("BugsBugs/ObstacleAnt", BugsArt.Ant),                                   // 개미 행렬
         };
         whiteSprite = MakeSprite(4, (x, y, s) => Color.white, Vector4.zero);
 
@@ -527,6 +567,12 @@ public class BugsBugsGame : MonoBehaviour
         pillbugSprite = Resources.Load<Sprite>("BugsBugs/Pillbug");
         if (pillbugSprite == null)
             pillbugSprite = MakeSprite(96, PillbugPixel, Vector4.zero);
+        // ItemSpeed.png : 민들레 아이템 / Bee.png : 꿀벌 (아이템 + 날아가는 꿀벌, 파일이면 날갯짓 없음)
+        dandelionSprite = Resources.Load<Sprite>("BugsBugs/ItemSpeed");
+        if (dandelionSprite == null)
+            dandelionSprite = BugsArt.Bake(96, 96, BugsArt.Dandelion, 96f);
+        Sprite beeFile = Resources.Load<Sprite>("BugsBugs/Bee");
+        beeFrames = beeFile != null ? new[] { beeFile, beeFile, beeFile } : BugsArt.BakeWalk(128, BugsArt.Bee);
     }
 
     // 몸을 만 콩벌레: 회색 공 + 등껍질 마디 줄무늬 + 하이라이트
@@ -642,6 +688,23 @@ public class BugsBugsGame : MonoBehaviour
         shieldSr.sortingOrder = 11;
         sh.transform.localScale = Vector3.one * spriteSize * 1.8f; // 부모 스케일 기준
         sh.SetActive(false);
+
+        // 민들레로 빨라진 동안 등(꼬리 쪽)에 붙어 나풀거리는 씨앗 3개 (플레이어 자식이라 같이 회전)
+        if (seedSprite == null) seedSprite = Resources.Load<Sprite>("BugsBugs/Seed");
+        if (seedSprite == null) seedSprite = BugsArt.Bake(64, 64, BugsArt.DandelionSeed, 64f);
+        speedSeeds = new SpriteRenderer[3];
+        for (int i = 0; i < speedSeeds.Length; i++)
+        {
+            var sg = new GameObject("SpeedSeed");
+            sg.transform.SetParent(player, false);
+            var sr = sg.AddComponent<SpriteRenderer>();
+            sr.sprite = seedSprite;
+            sr.sortingOrder = 9; // 무당벌레 바로 뒤
+            float seedSize = Mathf.Max(seedSprite.bounds.size.x, seedSprite.bounds.size.y);
+            sg.transform.localScale = Vector3.one * (spriteSize * 0.55f / seedSize);
+            sg.SetActive(false);
+            speedSeeds[i] = sr;
+        }
     }
 
     void CreateOrbitPetals()
@@ -908,6 +971,8 @@ public class BugsBugsGame : MonoBehaviour
         bonusScore = 0;
         level = 0;
         chargerTimer = 0f;
+        dungTimer = 0f;
+        antTimer = 0f;
         levelBannerTimer = 0f;
         levelText.gameObject.SetActive(false);
         itemBag.Clear();
@@ -1176,7 +1241,8 @@ public class BugsBugsGame : MonoBehaviour
         else if (drag.sqrMagnitude > 0.0001f) lastMoveDir = drag.normalized;
 
         Vector3 p = player.position;
-        p += (Vector3)(input * moveSpeed * dt + drag); // 드래그는 손가락이 움직인 만큼 그대로
+        float speedNow = moveSpeed * (speedTimer > 0f ? speedBoost : 1f); // 민들레 : 잠깐 빨라짐
+        p += (Vector3)(input * speedNow * dt + drag); // 드래그는 손가락이 움직인 만큼 그대로
         player.position = ClampToField(p);
 
         // ---- 조작 안내 : 한 번 움직이면 곧 사라짐
@@ -1232,6 +1298,20 @@ public class BugsBugsGame : MonoBehaviour
         }
         UpdateWarnings(dt);
 
+        // ---- 쇠똥구리 / 개미 행렬 (레벨마다 간격이 정해져 있음)
+        float dungEvery = Levels[level].dungEvery;
+        if (dungEvery > 0f)
+        {
+            dungTimer -= dt;
+            if (dungTimer <= 0f) { SpawnDung(); dungTimer = dungEvery * Random.Range(0.8f, 1.2f); }
+        }
+        float antEvery = Levels[level].antEvery;
+        if (antEvery > 0f)
+        {
+            antTimer -= dt;
+            if (antTimer <= 0f) { SpawnAntLine(); antTimer = antEvery * Random.Range(0.8f, 1.2f); }
+        }
+
         // ---- 장애물 이동 + 충돌
         Vector2 pc = player.position;
         float pr = playerSize * 0.5f * 0.85f; // 판정은 살짝 너그럽게
@@ -1271,6 +1351,19 @@ public class BugsBugsGame : MonoBehaviour
                     }
                     else op.y += o.speed * 0.75f * dt;
                     break;
+                case BugKind.Dung: // 쇠똥구리 : 비스듬히 내려오다 벽에 닿으면 튕김
+                {
+                    op.y -= o.speed * dt;
+                    op.x += o.vx * dt;
+                    float lim = halfW - o.half * 0.55f;
+                    if (op.x < -lim) { op.x = -lim; o.vx = Mathf.Abs(o.vx); }
+                    if (op.x > lim) { op.x = lim; o.vx = -Mathf.Abs(o.vx); }
+                    break;
+                }
+                case BugKind.Ant: // 개미 : 앞 개미가 간 S자 길을 그대로 따라감
+                    o.pathS += o.speed * dt;
+                    op = AntPos(o);
+                    break;
             }
             // 벌레 머리(그림의 아래쪽)가 움직이는 방향을 보게 회전
             Vector2 move = op - o.tr.position;
@@ -1282,6 +1375,8 @@ public class BugsBugsGame : MonoBehaviour
             var frames = bugFrames[(int)o.kind];
             if (o.kind == BugKind.Charger)
                 o.sr.sprite = frames[(int)(o.t * 10f + o.walkOffset) % frames.Length];
+            else if (o.kind == BugKind.Dung) // 공이 굴러가는 4장
+                o.sr.sprite = frames[(int)(o.t * 7f + o.walkOffset) % frames.Length];
             else
             {
                 float legFps = Mathf.Min(20f, 7f + Mathf.Abs(o.speed) * 1.6f);
@@ -1297,7 +1392,12 @@ public class BugsBugsGame : MonoBehaviour
             else gone = op.y < -halfH - o.half - 0.5f;
             if (gone) { Recycle(i); continue; }
 
-            if (PetalHits(op, o.half * 0.6f))
+            // 꿀벌은 전부 처치. 쇠똥구리 똥공은 단단해서 꽃잎·콩벌레로는 안 부서짐 (날아가는 꽃잎은 공에 막혀 사라짐)
+            bool killed;
+            if (BeeHits(op, o.half)) killed = true;
+            else if (o.kind == BugKind.Dung) { BlockBullets(DungBallPos(o, op), o.half * 0.54f); killed = false; }
+            else killed = PetalHits(op, o.half * (o.kind == BugKind.Ant ? 0.45f : 0.6f));
+            if (killed)
             {
                 SpawnSquash(o);
                 Recycle(i);
@@ -1324,6 +1424,20 @@ public class BugsBugsGame : MonoBehaviour
     // 지렁이는 몸이 길어서 머리-가운데-꼬리 원 3개로 판정
     bool BugHitsPlayer(Obstacle o, Vector2 op, Vector2 pc, float pr)
     {
+        if (o.kind == BugKind.Dung) // 쇠똥구리 : 앞의 똥공(큰 원) + 뒤의 쇠똥구리 몸(작은 원)
+        {
+            float size = o.half * 2f;
+            float rb = pr + size * 0.27f * 0.9f;
+            float rbody = pr + size * 0.13f;
+            Vector2 body = op + (Vector2)o.tr.up * (size * 0.3f);
+            return (DungBallPos(o, op) - pc).sqrMagnitude < rb * rb
+                || (body - pc).sqrMagnitude < rbody * rbody;
+        }
+        if (o.kind == BugKind.Ant) // 개미는 몸이 가늘어서 작게
+        {
+            float ra = pr + o.half * 0.38f;
+            return (op - pc).sqrMagnitude < ra * ra;
+        }
         if (o.kind == BugKind.Charger)
         {
             float r = pr + o.half * 0.17f;
@@ -1378,6 +1492,65 @@ public class BugsBugsGame : MonoBehaviour
         return Mathf.PingPong(x + limit, limit * 2f) - limit;
     }
 
+    // ================================================================= 쇠똥구리
+    // 화면 위 아무 곳에서 큰 똥공을 굴리며 비스듬히 내려옴. 뒤로 갈수록 조금 빨라짐
+    void SpawnDung()
+    {
+        var o = NewObstacle(BugKind.Dung, dungSize);
+        float k = Mathf.Min(1.4f, 1f + elapsed / 300f);
+        o.speed = dungSpeed * k * Random.Range(0.9f, 1.1f);
+        o.vx = dungSideSpeed * (Random.value < 0.5f ? -1f : 1f) * Random.Range(0.7f, 1.2f);
+        float lim = Mathf.Max(0f, halfW - o.half * 0.55f);
+        o.tr.position = new Vector3(Random.Range(-lim, lim), halfH + o.half + 0.1f, 0f);
+        sound.Play(BugsSound.Sfx.Dung);
+    }
+
+    // 똥공의 가운데 (그림의 아래쪽 = 움직이는 방향 앞)
+    Vector2 DungBallPos(Obstacle o, Vector2 op)
+    {
+        return op - (Vector2)o.tr.up * (o.half * 2f * 0.17f);
+    }
+
+    // ================================================================= 개미 행렬
+    // 개미 antCount 마리가 같은 S자 길을 줄지어 따라 내려옴. 맨 앞 개미가 화면에 들어올 때 발소리
+    void SpawnAntLine()
+    {
+        float wave = Mathf.Min(antWave * Random.Range(0.7f, 1f), Mathf.Max(0f, halfW - 0.6f));
+        float lim = Mathf.Max(0f, halfW - antSize * 0.5f - wave);
+        float baseX = Random.Range(-lim, lim);
+        float freq = Random.Range(0.9f, 1.3f);
+        float phase = Random.Range(0f, Mathf.PI * 2f);
+        float speed = antSpeed * Mathf.Min(1.35f, 1f + elapsed / 300f);
+        for (int i = 0; i < antCount; i++)
+        {
+            var o = NewObstacle(BugKind.Ant, antSize);
+            o.speed = speed;
+            o.baseX = baseX;
+            o.wave = wave;
+            o.waveFreq = freq;
+            o.wavePhase = phase;
+            o.pathS = -i * antSpacing; // 뒤 개미는 화면 위에서 기다렸다가 같은 길로
+            o.walkOffset = i * 1.3f;    // 걸음 박자를 조금씩 어긋나게
+            Vector3 pos = AntPos(o);
+            o.tr.position = pos;
+            // 처음 방향 : 조금 앞의 위치를 바라봄
+            o.pathS += 0.05f;
+            Vector3 next = AntPos(o);
+            o.pathS -= 0.05f;
+            Vector2 d = next - pos;
+            o.tr.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg + 90f);
+        }
+        sound.Play(BugsSound.Sfx.Ants);
+    }
+
+    // 개미가 길을 pathS 만큼 갔을 때의 위치 (화면 위에서 시작해 아래로, 좌우로 S자)
+    Vector3 AntPos(Obstacle o)
+    {
+        float y = halfH + o.half + 0.1f - o.pathS;
+        float x = o.baseX + Mathf.Sin(o.pathS * o.waveFreq + o.wavePhase) * o.wave;
+        return new Vector3(x, y, 0f);
+    }
+
     Obstacle NewObstacle(BugKind kind, float size)
     {
         Obstacle o;
@@ -1414,6 +1587,8 @@ public class BugsBugsGame : MonoBehaviour
             levelBannerTimer = 2f;
             sound.Play(BugsSound.Sfx.LevelUp);
             if (Levels[level].chargerEvery > 0f && chargerTimer <= 0f) chargerTimer = 1.5f; // 첫 돌진은 바로 보여주기
+            if (Levels[level].dungEvery > 0f && dungTimer <= 0f) dungTimer = 1.5f;          // 새 벌레도 레벨업하자마자 한 번
+            if (Levels[level].antEvery > 0f && antTimer <= 0f) antTimer = 2f;
         }
 
         if (levelBannerTimer > 0f)
@@ -1557,9 +1732,12 @@ public class BugsBugsGame : MonoBehaviour
         for (int i = items.Count - 1; i >= 0; i--) RecycleItem(i);
         for (int i = bullets.Count - 1; i >= 0; i--) RecycleBullet(i);
         for (int i = rollers.Count - 1; i >= 0; i--) RecycleRoller(i);
+        for (int i = bees.Count - 1; i >= 0; i--) RecycleBee(i);
         orbitTimer = 0f;
         shotTimer = 0f;
+        speedTimer = 0f;
         foreach (var p in orbitPetals) p.gameObject.SetActive(false);
+        if (speedSeeds != null) foreach (var sd in speedSeeds) sd.gameObject.SetActive(false);
         ClearSquash();
     }
 
@@ -1583,13 +1761,17 @@ public class BugsBugsGame : MonoBehaviour
             p.y -= itemFallSpeed * dt;
             p.x = it.baseX + Mathf.Sin(it.t * 2f) * 0.4f; // 살랑살랑
             it.tr.position = p;
-            it.tr.rotation = Quaternion.Euler(0f, 0f, it.t * 60f);
+            // 꽃·콩벌레는 빙글빙글, 꿀벌·민들레는 기우뚱 (뒤집혀 보이지 않게)
+            bool spin = it.type == ItemType.Orbit || it.type == ItemType.Shot || it.type == ItemType.Roll;
+            it.tr.rotation = Quaternion.Euler(0f, 0f, spin ? it.t * 60f : Mathf.Sin(it.t * 3f) * 15f);
 
             if (((Vector2)p - pc).sqrMagnitude < pickR * pickR)
             {
                 sound.Play(BugsSound.Sfx.Item);
                 if (it.type == ItemType.Orbit) orbitTimer = orbitDuration;
                 else if (it.type == ItemType.Shot) { shotTimer = shotDuration; shotFireTimer = 0f; }
+                else if (it.type == ItemType.Speed) { speedTimer = speedDuration; sound.Play(BugsSound.Sfx.Puff); }
+                else if (it.type == ItemType.Bee) LaunchBee();
                 else LaunchRollers();
                 RecycleItem(i);
                 continue;
@@ -1606,7 +1788,7 @@ public class BugsBugsGame : MonoBehaviour
     }
 
     // 완전 랜덤이면 같은 아이템이 연달아 나올 수 있어서,
-    // 3종을 한 번씩 넣은 주머니를 섞어서 하나씩 꺼냄 (3개마다 3종이 꼭 한 번씩 나옴)
+    // 5종을 한 번씩 넣은 주머니를 섞어서 하나씩 꺼냄 (5개마다 5종이 꼭 한 번씩 나옴)
     ItemType NextItemType()
     {
         if (itemBag.Count == 0)
@@ -1614,6 +1796,8 @@ public class BugsBugsGame : MonoBehaviour
             itemBag.Add(ItemType.Orbit);
             itemBag.Add(ItemType.Shot);
             itemBag.Add(ItemType.Roll);
+            itemBag.Add(ItemType.Speed);
+            itemBag.Add(ItemType.Bee);
             for (int i = itemBag.Count - 1; i > 0; i--)
             {
                 int j = Random.Range(0, i + 1);
@@ -1638,6 +1822,8 @@ public class BugsBugsGame : MonoBehaviour
         it.type = NextItemType();
         it.sr.sprite = it.type == ItemType.Orbit ? itemOrbitSprite
                      : it.type == ItemType.Shot ? itemShotSprite
+                     : it.type == ItemType.Speed ? dandelionSprite
+                     : it.type == ItemType.Bee ? beeFrames[0]
                      : pillbugSprite;
         float spriteSize = Mathf.Max(it.sr.sprite.bounds.size.x, it.sr.sprite.bounds.size.y);
         it.tr.localScale = Vector3.one * (itemSize / spriteSize);
@@ -1713,6 +1899,108 @@ public class BugsBugsGame : MonoBehaviour
         }
 
         UpdateRollers(dt);
+        UpdateBees(dt);
+        UpdateSpeedSeeds(dt);
+    }
+
+    // ================================================================= 꿀벌 친구
+    // 화면 아래(무당벌레 x)에서 나와 천천히 위로 날아감. 무당벌레 쪽으로 살짝 따라가며 닿는 벌레를 전부 처치
+    void LaunchBee()
+    {
+        sound.Play(BugsSound.Sfx.Bee);
+        BeeBuddy b;
+        if (beePool.Count > 0) b = beePool.Pop();
+        else
+        {
+            var go = new GameObject("BeeBuddy");
+            b = new BeeBuddy { tr = go.transform, sr = go.AddComponent<SpriteRenderer>() };
+            b.sr.sortingOrder = 11; // 벌레 위, 콩벌레·꽃잎 아래
+        }
+        b.sr.sprite = beeFrames[0];
+        b.t = 0f;
+        b.tr.position = new Vector3(player.position.x, -halfH - beeSize * 0.5f, 0f);
+        b.tr.rotation = Quaternion.identity;
+        b.tr.gameObject.SetActive(true);
+        bees.Add(b);
+        UpdateBeeScale(b);
+    }
+
+    void UpdateBeeScale(BeeBuddy b)
+    {
+        float spriteSize = Mathf.Max(b.sr.sprite.bounds.size.x, b.sr.sprite.bounds.size.y);
+        float pop = EaseOutBack(Mathf.Clamp01(b.t / 0.35f)); // 톡 커지며 등장
+        b.tr.localScale = Vector3.one * (beeSize / spriteSize) * Mathf.Lerp(0.6f, 1f, pop);
+    }
+
+    void UpdateBees(float dt)
+    {
+        for (int i = bees.Count - 1; i >= 0; i--)
+        {
+            var b = bees[i];
+            b.t += dt;
+            Vector3 p = b.tr.position;
+            p.y += beeSpeed * dt;
+            p.x = Mathf.MoveTowards(p.x, player.position.x, beeFollow * dt);
+            float lim = halfW - beeSize * 0.35f;
+            p.x = Mathf.Clamp(p.x, -lim, lim);
+            b.tr.position = p;
+            // 날갯짓 (빠르게 파닥) + 살짝 좌우로 기우뚱
+            b.sr.sprite = beeFrames[BugsArt.WalkCycle[(int)(b.t * 24f) % 4]];
+            b.tr.rotation = Quaternion.Euler(0f, 0f, Mathf.Sin(b.t * 3f) * 6f);
+            UpdateBeeScale(b);
+            if (p.y > halfH + beeSize) RecycleBee(i);
+        }
+    }
+
+    void RecycleBee(int index)
+    {
+        var b = bees[index];
+        bees.RemoveAt(index);
+        b.tr.gameObject.SetActive(false);
+        beePool.Push(b);
+    }
+
+    // 꿀벌 몸에 닿았는지 (쇠똥구리 포함 모든 벌레)
+    bool BeeHits(Vector2 pos, float half)
+    {
+        foreach (var b in bees)
+        {
+            float r = beeKillRadius + half * 0.5f;
+            if (((Vector2)b.tr.position - pos).sqrMagnitude < r * r) return true;
+        }
+        return false;
+    }
+
+    // 날아가는 꽃잎이 똥공에 맞으면 막혀서 사라짐
+    void BlockBullets(Vector2 ball, float r)
+    {
+        float br = petalSize * 0.45f;
+        for (int j = bullets.Count - 1; j >= 0; j--)
+        {
+            float rr = r + br;
+            if (((Vector2)bullets[j].tr.position - ball).sqrMagnitude < rr * rr) RecycleBullet(j);
+        }
+    }
+
+    // ================================================================= 민들레 : 빨라진 동안 등에 씨앗 3개가 나풀거림
+    void UpdateSpeedSeeds(float dt)
+    {
+        if (speedTimer > 0f) speedTimer -= dt;
+        bool on = speedTimer > 0f;
+        // 마지막 0.8초는 깜빡이며 곧 끝난다고 알려 줌
+        bool visible = on && (speedTimer > 0.8f || Mathf.Repeat(speedTimer, 0.2f) > 0.1f);
+        for (int i = 0; i < speedSeeds.Length; i++)
+        {
+            var sr = speedSeeds[i];
+            sr.gameObject.SetActive(on);
+            if (!on) continue;
+            sr.enabled = visible;
+            // 꼬리 쪽에 부채꼴로 (플레이어 그림 기준 : 아래가 꼬리), 바람에 살랑
+            float side = i - 1f;
+            float sway = Mathf.Sin(Time.time * 9f + i * 1.7f) * 10f;
+            sr.transform.localPosition = new Vector3(side * 0.22f, -0.42f - (1f - Mathf.Abs(side)) * 0.08f, 0f);
+            sr.transform.localRotation = Quaternion.Euler(0f, 0f, 180f + side * 28f + sway);
+        }
     }
 
     // ================================================================= 콩벌레
@@ -2431,7 +2719,7 @@ public class BugsBugsGame : MonoBehaviour
         HowToRow(card, -175, new[] { playerFrames[0] }, "끌기", "화면 아무 곳이나 끌어서\n무당벌레를 움직여요");
         HowToRow(card, -255, new[] { shieldIcon }, "톡", "방패를 톡! 누르면\n주변 벌레를 쾅 날려요");
         HowToRow(card, -335, new[] { shieldIcon }, "꾹", "방패를 꾹 누르는 동안 무적!\n(최대 2.5초, 이후 15초 대기)");
-        HowToRow(card, -415, new[] { itemOrbitSprite, itemShotSprite, pillbugSprite }, "아이템", "꽃과 콩벌레를 먹으면\n벌레를 물리칠 수 있어요");
+        HowToRow(card, -415, new[] { itemOrbitSprite, pillbugSprite, beeFrames[0], dandelionSprite }, "아이템", "꽃·콩벌레·꿀벌은 벌레를 물리치고\n민들레는 잠깐 빨라져요");
 
         var goal = MakeText(card, "벌레를 피해 오래 버티세요!", 24, AccentYellow, TextAnchor.MiddleCenter);
         Place(goal.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(0, -478), new Vector2(400, 36));
@@ -2448,7 +2736,7 @@ public class BugsBugsGame : MonoBehaviour
     void HowToRow(Transform card, float y, Sprite[] icons, string tag, string desc)
     {
         // 그림 (여러 개면 작게 나란히)
-        float iconSize = icons.Length > 1 ? 34f : 54f;
+        float iconSize = icons.Length > 3 ? 28f : icons.Length > 1 ? 34f : 54f;
         float startX = 95f - (icons.Length - 1) * iconSize * 0.5f;
         for (int i = 0; i < icons.Length; i++)
         {

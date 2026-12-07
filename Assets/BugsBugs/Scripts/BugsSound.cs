@@ -5,7 +5,7 @@ using UnityEngine;
 // Assets/Resources/BugsBugs/Sounds/ 에 같은 이름의 소리 파일(Dash.wav 등)을 넣으면 그 소리로 교체됨.
 public class BugsSound : MonoBehaviour
 {
-    public enum Sfx { Start, Click, Dash, Shield, Item, Kill, Warn, LevelUp, Die, NewBest, Roll, Worm, Slam }
+    public enum Sfx { Start, Click, Dash, Shield, Item, Kill, Warn, LevelUp, Die, NewBest, Roll, Worm, Slam, Bee, Ants, Puff, Dung }
 
     [Range(0f, 1f)] public float volume = 0.8f;
 
@@ -181,6 +181,30 @@ public class BugsSound : MonoBehaviour
                 b = Buf(0.55f);
                 Add(b, 0f, 0.5f, 0f, 0f, Wave.Noise, 0.3f, amHz: 9f, amDepth: 0.85f, lowpass: 900f, attack: 0.05f, decay: 1.2f);
                 Add(b, 0f, 0.5f, 140f, 95f, Wave.Sine, 0.25f, amHz: 9f, amDepth: 0.7f, attack: 0.05f, decay: 1.5f);
+                break;
+
+            case Sfx.Bee: // 꿀벌 "부웅~" (날갯짓 떨림이 길게)
+                b = Buf(0.7f);
+                Add(b, 0f, 0.68f, 210f, 240f, Wave.Saw, 0.26f, amHz: 38f, amDepth: 0.7f, lowpass: 1200f, attack: 0.05f, decay: 1.2f);
+                Add(b, 0f, 0.68f, 420f, 480f, Wave.Sine, 0.08f, amHz: 38f, amDepth: 0.7f, attack: 0.05f, decay: 1.4f);
+                break;
+
+            case Sfx.Ants: // 개미 행렬 "타다다닥" (작은 발소리가 빠르게)
+                b = Buf(0.5f);
+                for (int i = 0; i < 10; i++)
+                    Add(b, i * 0.045f, 0.02f, 0f, 0f, Wave.Noise, 0.22f * (1f - i * 0.06f), lowpass: 3500f, decay: 5f);
+                break;
+
+            case Sfx.Puff: // 민들레 "후~" (바람 + 살짝 올라가는 소리)
+                b = Buf(0.4f);
+                Add(b, 0f, 0.38f, 0f, 0f, Wave.Noise, 0.3f, lowpass: 2600f, attack: 0.06f, decay: 1.6f);
+                Add(b, 0.02f, 0.25f, 700f, 1400f, Wave.Sine, 0.12f, attack: 0.03f, decay: 2f);
+                break;
+
+            case Sfx.Dung: // 쇠똥구리 공 "구르릉" (낮게 굴러오는 소리)
+                b = Buf(0.6f);
+                Add(b, 0f, 0.58f, 0f, 0f, Wave.Noise, 0.3f, amHz: 12f, amDepth: 0.6f, lowpass: 420f, attack: 0.08f, decay: 1.3f);
+                Add(b, 0f, 0.58f, 75f, 60f, Wave.Sine, 0.3f, amHz: 6f, amDepth: 0.4f, attack: 0.08f, decay: 1.5f);
                 break;
 
             default:

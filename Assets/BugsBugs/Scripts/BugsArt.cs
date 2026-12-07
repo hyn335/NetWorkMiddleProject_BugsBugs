@@ -615,6 +615,282 @@ public static class BugsArt
         return col;
     }
 
+    // 기울어진 타원 (deg 도 회전)
+    static float RotEllipse(Vector2 p, Vector2 c, float rx, float ry, float deg)
+    {
+        float r = -deg * Mathf.Deg2Rad, cs = Mathf.Cos(r), sn = Mathf.Sin(r);
+        Vector2 d = p - c;
+        return Ellipse(new Vector2(d.x * cs - d.y * sn, d.x * sn + d.y * cs), Vector2.zero, rx, ry);
+    }
+
+    // ================================================================= 쇠똥구리 : 위에서 본 모습, 머리가 아래
+    //  앞(아래)에 커다란 똥공, 뒤에서 쇠똥구리가 밀고 감. phase (0 ~ 2π, BakeWiggle) 로 공이 굴러가고 다리가 움직임
+    public static Color DungBeetle(int x, int y, int w, int h, float phase)
+    {
+        float s = w;
+        float c = (s - 1) * 0.5f;
+        Vector2 p = new Vector2(x, y);
+        Vector2 P(float u, float v) => new Vector2(c + u * s, c + v * s);
+        Color line = Hex("#231A16"), shellC = Hex("#3F3A52"), ballC = Hex("#A0703F"), ballLine = Hex("#4A2E1A");
+        Color col = Clear;
+        float leg = Mathf.Sin(phase);
+
+        // 다리 (뒤쪽 두 쌍) : 공을 미는 자세
+        float legR = 0.02f * s;
+        for (int side = -1; side <= 1; side += 2)
+        {
+            for (int k = 1; k < 3; k++)
+            {
+                Vector2 a = k == 1 ? P(side * 0.09f, 0.22f) : P(side * 0.08f, 0.31f);
+                Vector2 kn = k == 1 ? P(side * 0.22f, 0.2f) : P(side * 0.2f, 0.38f);
+                Vector2 e = k == 1 ? P(side * 0.28f, 0.27f) : P(side * 0.2f, 0.47f);
+                float ang = leg * LegSwing * Tripod(side, k) * side;
+                kn = Swing(a, kn, ang);
+                e = Swing(a, e, ang);
+                col = Paint(col, line, Capsule(p, a, kn, legR));
+                col = Paint(col, line, Capsule(p, kn, e, legR));
+            }
+        }
+
+        // 등껍질 (둥글고 반짝이는 검푸른 빛)
+        Vector2 sc = P(0f, 0.3f);
+        col = Paint(col, line, Ellipse(p, sc, 0.15f * s, 0.15f * s));
+        float shell = Ellipse(p, sc, 0.13f * s, 0.13f * s);
+        col = Paint(col, Shade(shellC, Mathf.Lerp(1.15f, 0.8f, Mathf.Clamp01((y - (sc.y - 0.13f * s)) / (0.26f * s)))), shell);
+        col = Paint(col, line, Mathf.Max(Capsule(p, P(0f, 0.2f), P(0f, 0.44f), 0.01f * s), shell));
+        col = Paint(col, new Color(1f, 1f, 1f, 0.45f), Mathf.Max(Ellipse(p, P(-0.06f, 0.35f), 0.03f * s, 0.05f * s), shell));
+        // 가슴 + 머리 (넓적한 삽 모양)
+        col = Paint(col, line, Ellipse(p, P(0f, 0.17f), 0.12f * s, 0.065f * s));
+        col = Paint(col, Shade(shellC, 0.9f), Ellipse(p, P(0f, 0.17f), 0.1f * s, 0.048f * s));
+        col = Paint(col, line, Ellipse(p, P(0f, 0.1f), 0.1f * s, 0.045f * s));
+
+        // 똥공 (마른 풀이 섞인 갈색 공, 아래로 굴러감)
+        Vector2 bc = P(0f, -0.17f);
+        float br = 0.27f * s;
+        col = Paint(col, ballLine, Circle(p, bc, br + 0.02f * s));
+        float ball = Circle(p, bc, br);
+        float bshade = Mathf.Lerp(0.8f, 1.12f, Mathf.Clamp01((y - (bc.y - br)) / (2f * br)));
+        col = Paint(col, Shade(ballC, bshade), ball);
+        // 공 표면의 덩어리·지푸라기 : phase 에 따라 아래로 흘러서 굴러가는 것처럼 보임
+        float roll = phase / (Mathf.PI * 2f);
+        for (int i = 0; i < 7; i++)
+        {
+            float v = Mathf.Repeat(i / 7f + roll * 0.5f, 1f) * 2f - 1f;    // -1(아래) ~ 1(위)
+            float vv = -v;                                                  // 위에서 아래로 흐름
+            float u = Mathf.Sin(i * 2.4f) * 0.8f * Mathf.Sqrt(Mathf.Max(0f, 1f - vv * vv));
+            Vector2 lc = bc + new Vector2(u * br, vv * br * 0.92f);
+            float k = Mathf.Sqrt(Mathf.Max(0f, 1f - vv * vv)); // 가장자리일수록 작게
+            if ((i & 1) == 0)
+                col = Paint(col, Shade(ballC, 0.68f), Mathf.Max(Circle(p, lc, (0.035f + 0.015f * k) * s * Mathf.Max(0.4f, k)), ball));
+            else
+                col = Paint(col, Hex("#D8B46A"), Mathf.Max(Capsule(p, lc - new Vector2(0.04f * s * k, 0.01f * s), lc + new Vector2(0.04f * s * k, 0.01f * s), 0.008f * s), ball));
+        }
+        col = Paint(col, new Color(1f, 1f, 1f, 0.22f), Mathf.Max(Ellipse(p, bc + new Vector2(-0.1f * s, 0.1f * s), 0.06f * s, 0.04f * s), ball));
+
+        // 앞다리 (공을 붙잡고 있음, 공 위에 그림)
+        for (int side = -1; side <= 1; side += 2)
+        {
+            Vector2 a = P(side * 0.07f, 0.13f);
+            Vector2 kn = Swing(a, P(side * 0.19f, 0.07f), leg * 8f * side);
+            Vector2 e = Swing(a, P(side * 0.17f, -0.02f), leg * 8f * side);
+            col = Paint(col, line, Capsule(p, a, kn, legR));
+            col = Paint(col, line, Capsule(p, kn, e, legR));
+        }
+        // 작은 눈 (공 너머를 보는 듯 머리 양옆)
+        for (int side = -1; side <= 1; side += 2)
+        {
+            Vector2 e = P(side * 0.075f, 0.11f);
+            col = Paint(col, Color.white, Circle(p, e, 0.022f * s));
+            col = Paint(col, Hex("#1E1A22"), Circle(p, e + new Vector2(0f, -0.006f * s), 0.012f * s));
+        }
+        return col;
+    }
+
+    // ================================================================= 개미 : 위에서 본 모습, 머리가 아래
+    //  머리 - 가슴 - 잘록한 허리 - 큰 배. 길쭉한 다리 6개 + 꺾인 더듬이
+    public static Color Ant(int x, int y, int w, int h, float phase)
+    {
+        float s = w;
+        float c = (s - 1) * 0.5f;
+        Vector2 p = new Vector2(x, y);
+        Vector2 P(float u, float v) => new Vector2(c + u * s, c + v * s);
+        Color body = Hex("#7A3626"), line = Hex("#2A1410");
+        Color col = Clear;
+
+        // 다리 6개 (가슴에서 나옴)
+        float legR = 0.018f * s;
+        float[,] legs =
+        {
+            { 0.04f, -0.16f, 0.2f, -0.2f,  0.26f, -0.34f },
+            { 0.05f, -0.1f,  0.24f, -0.06f, 0.36f, -0.1f },
+            { 0.04f, -0.05f, 0.2f,  0.08f, 0.3f,  0.24f },
+        };
+        for (int side = -1; side <= 1; side += 2)
+            for (int k = 0; k < 3; k++)
+            {
+                Vector2 a = P(side * legs[k, 0], legs[k, 1]);
+                float ang = -phase * LegSwing * 1.2f * Tripod(side, k) * side;
+                Vector2 b = Swing(a, P(side * legs[k, 2], legs[k, 3]), ang);
+                Vector2 e = Swing(a, P(side * legs[k, 4], legs[k, 5]), ang);
+                col = Paint(col, line, Capsule(p, a, b, legR));
+                col = Paint(col, line, Capsule(p, b, e, legR * 0.85f));
+            }
+
+        // 더듬이 (꺾임)
+        for (int side = -1; side <= 1; side += 2)
+        {
+            col = Paint(col, line, Capsule(p, P(side * 0.04f, -0.3f), P(side * 0.11f, -0.36f), 0.013f * s));
+            col = Paint(col, line, Capsule(p, P(side * 0.11f, -0.36f), P(side * 0.08f, -0.46f), 0.013f * s));
+        }
+
+        // 배 (뒤쪽, 크고 둥글게)
+        Vector2 ac = P(0f, 0.2f);
+        col = Paint(col, line, Ellipse(p, ac, 0.13f * s, 0.17f * s));
+        float abd = Ellipse(p, ac, 0.11f * s, 0.15f * s);
+        col = Paint(col, Shade(body, Mathf.Lerp(1.15f, 0.8f, Mathf.Clamp01((y - (ac.y - 0.15f * s)) / (0.3f * s)))), abd);
+        for (int k = 0; k < 2; k++)
+            col = Paint(col, Shade(body, 0.7f), Mathf.Max(Mathf.Abs(y - (ac.y + (-0.02f + 0.08f * k) * s)) - 0.012f * s, abd));
+        col = Paint(col, new Color(1f, 1f, 1f, 0.4f), Mathf.Max(Ellipse(p, P(-0.04f, 0.25f), 0.025f * s, 0.05f * s), abd));
+        // 허리 (마디)
+        col = Paint(col, line, Circle(p, P(0f, 0.02f), 0.04f * s));
+        // 가슴
+        col = Paint(col, line, Ellipse(p, P(0f, -0.1f), 0.075f * s, 0.1f * s));
+        col = Paint(col, Shade(body, 0.95f), Ellipse(p, P(0f, -0.1f), 0.058f * s, 0.083f * s));
+        // 머리
+        col = Paint(col, line, Circle(p, P(0f, -0.26f), 0.095f * s));
+        col = Paint(col, Shade(body, 1.05f), Circle(p, P(0f, -0.26f), 0.078f * s));
+        // 큰 턱
+        for (int side = -1; side <= 1; side += 2)
+            col = Paint(col, line, Capsule(p, P(side * 0.03f, -0.34f), P(side * 0.012f, -0.37f), 0.014f * s));
+        // 눈
+        for (int side = -1; side <= 1; side += 2)
+        {
+            Vector2 e = P(side * 0.045f, -0.29f);
+            col = Paint(col, Color.white, Circle(p, e, 0.026f * s));
+            col = Paint(col, Hex("#1E1A22"), Circle(p, e + new Vector2(0f, -0.007f * s), 0.015f * s));
+        }
+        return col;
+    }
+
+    // ================================================================= 아이템 : 꿀벌 친구 (위에서 본 모습, 머리가 위 = 앞으로 날아감)
+    //  phase (-1 ~ 1) 로 날개 각도가 바뀜 -> 여러 장 구워 번갈아 보여주면 파닥파닥
+    public static Color Bee(int x, int y, int w, int h, float phase)
+    {
+        float s = w;
+        float c = (s - 1) * 0.5f;
+        Vector2 p = new Vector2(x, y);
+        Vector2 P(float u, float v) => new Vector2(c + u * s, c + v * s);
+        Color line = Hex("#3A2618"), yellow = Hex("#FFC93C"), black = Hex("#3A2E2A"), fuzz = Hex("#F2A93B");
+        Color col = Clear;
+
+        // 다리 (작게, 몸 아래로 살짝)
+        for (int side = -1; side <= 1; side += 2)
+            for (int k = 0; k < 3; k++)
+                col = Paint(col, black, Capsule(p, P(side * 0.08f, 0.1f - 0.07f * k), P(side * 0.17f, 0.06f - 0.1f * k), 0.016f * s));
+
+        // 침
+        col = Paint(col, line, Capsule(p, P(0f, -0.33f), P(0f, -0.41f), 0.014f * s));
+
+        // 배 (노랑 + 까만 줄무늬 3개)
+        Vector2 ac = P(0f, -0.12f);
+        col = Paint(col, line, Ellipse(p, ac, 0.17f * s, 0.23f * s));
+        float abd = Ellipse(p, ac, 0.15f * s, 0.21f * s);
+        col = Paint(col, yellow, abd);
+        for (int k = 0; k < 3; k++)
+            col = Paint(col, black, Mathf.Max(Mathf.Abs(y - (ac.y + (0.06f - 0.1f * k) * s)) - 0.026f * s, abd));
+        col = Paint(col, new Color(1f, 1f, 1f, 0.4f), Mathf.Max(Ellipse(p, P(-0.07f, -0.05f), 0.03f * s, 0.07f * s), abd));
+
+        // 가슴 (복슬복슬 주황)
+        col = Paint(col, line, Circle(p, P(0f, 0.12f), 0.135f * s));
+        col = Paint(col, fuzz, Circle(p, P(0f, 0.12f), 0.118f * s));
+
+        // 날개 4장 (반투명, phase 에 따라 펄럭)
+        float spread = 28f + phase * 22f;
+        for (int side = -1; side <= 1; side += 2)
+        {
+            Vector2 big = P(side * 0.2f, 0.13f + 0.04f * phase);
+            float bw = RotEllipse(p, big, 0.2f * s, 0.1f * s, side * spread);
+            col = Paint(col, new Color(0.35f, 0.45f, 0.6f, 0.7f), bw - 0.012f * s);
+            col = Paint(col, new Color(0.93f, 0.97f, 1f, 0.62f), bw);
+            Vector2 small = P(side * 0.17f, 0.02f + 0.02f * phase);
+            float sw = RotEllipse(p, small, 0.13f * s, 0.07f * s, side * (spread - 30f));
+            col = Paint(col, new Color(0.35f, 0.45f, 0.6f, 0.6f), sw - 0.01f * s);
+            col = Paint(col, new Color(0.93f, 0.97f, 1f, 0.55f), sw);
+        }
+
+        // 더듬이
+        for (int side = -1; side <= 1; side += 2)
+        {
+            col = Paint(col, black, Capsule(p, P(side * 0.04f, 0.33f), P(side * 0.1f, 0.44f), 0.014f * s));
+            col = Paint(col, black, Circle(p, P(side * 0.1f, 0.44f), 0.025f * s));
+        }
+        // 머리 + 큰 눈 (앞을 봄) + 볼 터치
+        col = Paint(col, line, Circle(p, P(0f, 0.29f), 0.11f * s));
+        col = Paint(col, black, Circle(p, P(0f, 0.29f), 0.095f * s));
+        col = Eye(col, p, P(-0.05f, 0.31f), 0.042f * s, 0.048f * s, new Vector2(0f, 1f), line, s);
+        col = Eye(col, p, P(0.05f, 0.31f), 0.042f * s, 0.048f * s, new Vector2(0f, 1f), line, s);
+        return col;
+    }
+
+    // ================================================================= 아이템 : 민들레 솜털 (먹으면 빨라짐)
+    public static Color Dandelion(int x, int y, int w, int h)
+    {
+        float s = w;
+        float c = (s - 1) * 0.5f;
+        Vector2 p = new Vector2(x, y);
+        Vector2 P(float u, float v) => new Vector2(c + u * s, c + v * s);
+        Color stem = Hex("#5E9A3E"), line = Hex("#557A45");
+        Color col = Clear;
+
+        // 줄기 + 잎 하나
+        col = Paint(col, Shade(stem, 0.7f), Capsule(p, P(0f, -0.06f), P(0.03f, -0.46f), 0.03f * s));
+        col = Paint(col, stem, Capsule(p, P(0f, -0.06f), P(0.03f, -0.46f), 0.018f * s));
+        col = Paint(col, stem, RotEllipse(p, P(0.1f, -0.33f), 0.09f * s, 0.03f * s, 35f));
+
+        // 솜털 공 (옅은 테두리 + 하얀 솜 + 가는 씨앗 줄)
+        Vector2 hc = P(0f, 0.1f);
+        float hr = 0.34f * s;
+        col = Paint(col, new Color(line.r, line.g, line.b, 0.85f), Circle(p, hc, hr + 0.02f * s));
+        float head = Circle(p, hc, hr);
+        col = Paint(col, new Color(1f, 1f, 0.97f, 0.97f), head);
+        // 씨앗 줄 (가운데에서 바깥으로) + 끝의 솜털 점
+        for (int i = 0; i < 18; i++)
+        {
+            float a = i * Mathf.PI * 2f / 18f + 0.1f;
+            Vector2 d = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
+            col = Paint(col, new Color(0.72f, 0.76f, 0.7f, 0.9f), Mathf.Max(Capsule(p, hc + d * 0.06f * s, hc + d * (hr - 0.06f * s), 0.006f * s), head));
+            col = Paint(col, new Color(0.86f, 0.9f, 0.84f, 1f), Circle(p, hc + d * (hr - 0.045f * s), 0.03f * s));
+        }
+        // 가운데 씨앗 뭉치
+        col = Paint(col, Hex("#8A7A4A"), Circle(p, hc, 0.06f * s));
+        col = Paint(col, Hex("#C8B46A"), Circle(p, hc + new Vector2(-0.015f * s, 0.015f * s), 0.03f * s));
+        return col;
+    }
+
+    // ================================================================= 민들레 씨앗 한 톨 (빨라진 동안 무당벌레 등에 붙어 나풀거림)
+    public static Color DandelionSeed(int x, int y, int w, int h)
+    {
+        float s = w;
+        float c = (s - 1) * 0.5f;
+        Vector2 p = new Vector2(x, y);
+        Vector2 P(float u, float v) => new Vector2(c + u * s, c + v * s);
+        Color col = Clear;
+        Color fluff = new Color(1f, 1f, 1f, 0.95f), edge = new Color(0.55f, 0.62f, 0.55f, 0.9f);
+        // 씨앗 + 대
+        col = Paint(col, Hex("#8A6A3A"), Ellipse(p, P(0f, -0.36f), 0.035f * s, 0.08f * s));
+        col = Paint(col, edge, Capsule(p, P(0f, -0.3f), P(0f, 0.1f), 0.012f * s));
+        // 우산 모양 솜털
+        for (int i = 0; i < 9; i++)
+        {
+            float a = Mathf.Lerp(20f, 160f, i / 8f) * Mathf.Deg2Rad;
+            Vector2 tip = P(0f, 0.1f) + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 0.34f * s;
+            col = Paint(col, edge, Capsule(p, P(0f, 0.1f), tip, 0.012f * s));
+            col = Paint(col, fluff, Capsule(p, P(0f, 0.1f), tip, 0.007f * s));
+            col = Paint(col, fluff, Circle(p, tip, 0.03f * s));
+        }
+        return col;
+    }
+
     // ================================================================= 배경 : 바닥 (위아래로 끊김 없이 이어짐)
     // 맵마다 색만 다른 테마 (상점에서 사서 바꿈). 숲 = 기본 무료
     public class GroundTheme
