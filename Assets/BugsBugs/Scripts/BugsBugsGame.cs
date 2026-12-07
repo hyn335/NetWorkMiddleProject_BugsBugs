@@ -65,9 +65,9 @@ public class BugsBugsGame : MonoBehaviour
     [Header("Obstacles")]
     public float startFallSpeed = 2f;   // 처음 낙하 속도
     public float fallSpeedGain = 0.03f; // 1초마다 늘어나는 낙하 속도 (2026-12-04 0.04 -> 0.03 : 레벨 10단계에 맞춰 천천히 빨라지게)
-    public float maxFallSpeed = 6f;   // 후반 낙하 속도 상한 (플레이어 이동 3.0 에 맞춰 낮춤)
+    public float maxFallSpeed = 5f;   // 후반 낙하 속도 상한 (2026-12-07 6 -> 5 : LV7~8 에서 너무 빨라진다는 피드백)
     public float startSpawnInterval = 0.9f;
-    public float minSpawnInterval = 0.3f;
+    public float minSpawnInterval = 0.36f; // 2026-12-07 0.3 -> 0.36 : 후반 벌레 수도 조금 줄임
     public float rampSeconds = 120f;    // 이 시간 동안 생성 간격이 점점 짧아짐
     public float minObstacleSize = 0.6f; // 그림 크기 (몸통 길이는 약 80%, 폭은 약 50%)
     public float maxObstacleSize = 1.0f;
@@ -162,8 +162,8 @@ public class BugsBugsGame : MonoBehaviour
     public float speedBoost = 1.5f;     // 이동 속도 배수
     // 꿀벌 친구 : 화면 아래에서 무당벌레 두 배만 한 꿀벌이 나와 천천히 위로 날아가며 닿는 벌레를 전부 처치
     public float beeSize = 1.5f;        // 그림 크기 (무당벌레 0.7 의 약 2배)
-    public float beeSpeed = 1.1f;       // 위로 올라가는 속도 (화면 끝까지 약 8초)
-    public float beeFollow = 0.8f;      // 무당벌레 x 쪽으로 따라가는 속도
+    public float beeSpeed = 0.85f;      // 위로 올라가는 속도 (2026-12-07 1.1 -> 0.85, 화면 끝까지 약 10초)
+    public float beeFollow = 0f;        // 무당벌레 x 쪽으로 따라가는 속도. 0 = 나온 자리에서 일직선으로 올라감 (사용자 요청)
     public float beeKillRadius = 0.62f; // 처치 범위
 
     // ------------------------------------------------------------ 색상
@@ -1940,7 +1940,7 @@ public class BugsBugsGame : MonoBehaviour
             b.t += dt;
             Vector3 p = b.tr.position;
             p.y += beeSpeed * dt;
-            p.x = Mathf.MoveTowards(p.x, player.position.x, beeFollow * dt);
+            if (beeFollow > 0f) p.x = Mathf.MoveTowards(p.x, player.position.x, beeFollow * dt); // 기본은 일직선
             float lim = halfW - beeSize * 0.35f;
             p.x = Mathf.Clamp(p.x, -lim, lim);
             b.tr.position = p;

@@ -127,6 +127,7 @@
 - 아이템 주머니 3종→5종, 조작 안내 ITEM 줄 문구·그림 바꿈. 효과음 4개 추가 (Bee / Ants / Puff / Dung, enum 끝에 붙임)
 - 그림 교체 파일: `ObstacleDung.png`, `ObstacleAnt.png`, `ItemSpeed.png`, `Bee.png`, `Seed.png`
 - **유니티에서 열어 한 판 돌려 보고 밸런스 확인 필요**
+- 2026-12-07 사용자 피드백 반영: LV7~8 이 너무 빠름 → `maxFallSpeed` 6 → 5, `minSpawnInterval` 0.3 → 0.36 (Game 씬 값도 같이). 꿀벌이 빠름 → `beeSpeed` 1.1 → 0.85, `beeFollow` 0 = 무당벌레를 안 따라가고 나온 자리에서 일직선으로 올라감
 - **랜딩페이지·노션이 아직 예전 게임 기준** (5단계, 35초 지렁이 / 60초 추적 / 90초 BUG STORM, 아이템 3종) → 밸런스 확정 후 한 판의 흐름·특징·FAQ "약 90초 BUG STORM" 을 새 레벨표로 고칠 것
 
 ## 지금까지 한 것 (2026-12-03 기준)

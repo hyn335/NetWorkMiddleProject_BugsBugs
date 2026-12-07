@@ -197,9 +197,9 @@ MonoBehaviour:
   playerSize: 0.7
   startFallSpeed: 2
   fallSpeedGain: 0.03
-  maxFallSpeed: 6
+  maxFallSpeed: 5
   startSpawnInterval: 0.9
-  minSpawnInterval: 0.3
+  minSpawnInterval: 0.36
   rampSeconds: 120
   minObstacleSize: 0.6
   maxObstacleSize: 1
