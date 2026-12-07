@@ -24,7 +24,7 @@ public class ScoreSaver : MonoBehaviour
         string old = get.downloadHandler.text;
         int best = old.StartsWith("{") ? JsonUtility.FromJson<ScoreData>(old).score : 0;
         if (score <= best) { Debug.Log("not saved: server best " + best + " >= " + score); busy = false; yield break; }  // 서버 기록이 더 높으면 덮어쓰지 않음
-        string body = "{\"name\":\"" + AuthManager.Name + "\",\"score\":" + score + "}";
+        string body = "{\"name\":\"" + Leaderboard.Escape(Leaderboard.DisplayName) + "\",\"score\":" + score + "}";   // 닉네임을 정했으면 닉네임으로
         UnityWebRequest req = UnityWebRequest.Put(url, body);
         req.SetRequestHeader("Content-Type", "application/json");
         yield return req.SendWebRequest();

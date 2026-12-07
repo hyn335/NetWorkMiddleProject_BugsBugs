@@ -23,7 +23,7 @@
 - 씬: **Login → Game** 순서로 빌드 (Menu 씬은 지금 안 거침). `BugsBugsGame.AutoCreate = false`, Game 씬에 BugsBugsGame 오브젝트를 직접 둠
 - 배포: Cloudflare Workers (`wrangler.jsonc`, assets = `./web`). **web 폴더 비우고 WebGL 빌드 → 커밋 → push** 하면 1~2분 뒤 workers.dev 에 반영. 해상도 480x854, Brotli + Decompression Fallback
 - WebGL 빌드에서는 targetFrameRate = -1 (60 고정 시 setTimeout 방식이라 프레임이 끊김)
-- Firebase (Realtime Database + 익명 로그인). 주소는 Game 씬 ScoreSaver 의 dbUrl. 규칙: `scores` 는 읽기 모두 / 쓰기 내 칸만, `adstats` 는 읽기·쓰기 내 칸만
+- Firebase (Realtime Database + 익명 로그인). 주소는 Game 씬 ScoreSaver 의 dbUrl. 규칙 전체는 `firebase_rules.json` (scores 읽기 모두·쓰기 내 칸 + indexOn score / adstats 내 칸 / wallets 내 칸, coins 0~100000 / purchases 내 칸, 같은 거래 번호 한 번만). 콘솔 규칙은 사용자가 직접 바꿈
 
 ## 기획 요약
 - 장애물(벌레)이 위에서 떨어지고, 시간이 지날수록 떨어지는 속도와 생성 빈도가 증가
@@ -33,7 +33,7 @@
   - 이동: 다이내믹 조이스틱 (`useDragControl = false`). 항상 안 보임(hideWhenIdle=true, activeAlpha=0, 조작은 됨), 화면 전체(버튼 제외, zone 은 HUD 첫 번째 자식) 어디든 누르면 그 자리가 중심이 되고 손가락을 따라감. 레이디버그식 드래그(`DragPad.cs`)는 써보고 조이스틱으로 되돌림 (true 로 바꾸면 다시 사용). PC: WASD/방향키
   - 대시: 사용자 요청으로 완전히 제거함 (버튼, Shift 키 모두)
   - Click + Hold (실드 버튼 하나, `HoldButton.cs`, PC 는 스페이스바): 누르는 순간 무적. 0.25초 안에 떼면(톡) "방패 쾅" = 주변 1.3 안 벌레 전부 처치(+20점씩, 충격파 고리, 쿵 소리). 꾹 누르면 누르는 동안 무적, 최대 2.5초(shieldMaxEnergy). 손을 떼거나 다 쓰면 15초 쿨타임(shieldCooldown) → 끝나면 게이지 꽉 참. 쿨타임 중엔 회색 링이 차오르고 버튼 가운데 남은 초 표시. 쿨타임 끝날 때 누르고 있었다면 한 번 떼야 켜짐
-  - 과제 조건 충족: 이동 Stick, 실드 버튼 톡 = Click, 꾹 = Hold. 버튼 아래 "TAP / HOLD" 안내
+  - 과제 조건 충족: 이동 Stick, 실드 버튼 톡 = Click, 꾹 = Hold. 버튼 아래 "톡 쾅 / 꾹 무적" 안내
 - 아이템 (3.5~7초 랜덤 간격, 점수 100점마다 간격 4%씩 줄어 최대 60%까지. 좌우로 흔들리며 낙하. 3종은 섞은 주머니에서 꺼내서 3개마다 한 번씩 꼭 나옴). 꽃잎에 닿은 적은 사라지고 +20점
   - 분홍 꽃(Orbit): 꽃잎 3장이 3.5초간 플레이어 주위를 돎. 그라데이션 꽃잎, 톡 튀어나오는 등장(EaseOutBack), 마지막 0.5초 페이드, 살랑 흔들림
   - 보라 꽃(Shot): 2.5초간 0.35초마다 꽃잎이 위쪽 3갈래로 날아감 (맞으면 꽃잎도 사라짐)
@@ -41,8 +41,8 @@
   - 그림 교체: `ItemOrbit.png`, `ItemShot.png`, `Petal.png`, `Pillbug.png`
 - 빛·반짝이 파티클(오라, 꼬리, 처치 시 터짐)은 넣어봤다가 사용자가 빼달라고 해서 제거함
 - 속도 (피드백 반영해 낮춤): 이동 3.0, 낙하 시작 2.0 + 초당 0.04 (최대 6), 생성 간격 0.9→0.3 (120초), 돌진 7, 추적 1.1. 조이스틱 130 (반경 42)
-- HUD: 좌측 상단 점수, 우측 상단 나무 버튼 2개(사운드 + 일시정지). HOME 은 일시정지 화면 안에만 있음(실수로 판 종료 방지). ESC/P 로 일시정지. 시작 때 "DRAG ANYWHERE TO MOVE" 안내(움직이면 사라짐). 적 처치 시 납작하게 찌그러지며 사라지는 연출(SpawnSquash). 사운드 상태는 PlayerPrefs `BugsBugs_Mute`. 기준 해상도 480x854
-- 로비(타이틀): 옅은 숲 그늘 + 걷는 무당벌레 + 노란 로고 + 나무 팻말 BEST + TAP TO START + HOW TO PLAY 버튼(초록) + 사운드 버튼 + 왼쪽 위 LOGOUT 버튼과 손님 이름 + 왼쪽 아래 버전 `GameVersion` (**"v1.1"**, 발표 자료 표지와 같게 유지, 빌드 올릴 때 올리기)
+- HUD: 좌측 상단 점수, 우측 상단 나무 버튼 2개(사운드 + 일시정지). HOME 은 일시정지 화면 안에만 있음(실수로 판 종료 방지). ESC/P 로 일시정지. 시작 때 "화면 아무 곳이나 끌어서 움직여요" 안내(움직이면 사라짐). 적 처치 시 납작하게 찌그러지며 사라지는 연출(SpawnSquash). 사운드 상태는 PlayerPrefs `BugsBugs_Mute`. 기준 해상도 480x854
+- 로비(타이틀) — 2026-12-02 실제 게임처럼 정리: 위 왼쪽 **프로필 팻말**(무당벌레 + 닉네임 #꼬리표, 누르면 닉네임 변경) / 위 오른쪽 LOGOUT + 사운드 / 걷는 무당벌레 + 노란 로고 + 나무 팻말 BEST / **큰 초록 PLAY 버튼**(두근거림, 화면 아무 데나 터치로 시작하던 것 없앰) / 아래 같은 크기 나무 버튼 3개 한 줄 SHOP · RANKING · HOW TO PLAY / 왼쪽 아래 버전. 로비에선 필드 무당벌레 숨김. 그늘 덮개는 아주 옅게(0.12) `GameVersion` (**"v1.1"**, 발표 자료 표지와 같게 유지, 빌드 올릴 때 올리기)
 - 조작 안내(How to Play, 과제 필수 "첫 판 조작 안내"): 나뭇잎 카드에 그림+한글 설명 4줄(DRAG 이동 / TAP 방패 쾅 / HOLD 무적 / ITEM 꽃·콩벌레) + "벌레를 피해 오래 버티세요!". 처음 하는 사람은 로비 터치 시 자동으로 먼저 뜨고 START 로 시작(PlayerPrefs `BugsBugs_Tutorial`), 이후엔 HOW TO PLAY 버튼으로 열고 OK 로 닫음. 숫자(2.5초/15초)는 문구에 직접 써 있으니 밸런스 바꾸면 같이 고칠 것
 - 일시정지 화면: 작은 나뭇잎 카드 + PAUSED + PLAY(초록) / HOME(나무) + 카드 아래 LOGOUT
 - UI 스타일 ("AI 같은 납작한 둥근 사각형" 싫어함 → 숲 컨셉): 결과 화면 = 커다란 나뭇잎 카드(BugsArt.Leaf) + 무당벌레 장식 + 노란 GAME OVER(갈색 외곽선) + 큰 흰 점수. 최고 기록이면 "SCORE" 자리에 노란 NEW BEST!. 아이템 이름 알림은 사용자가 별로라 해서 뺌. 버튼 = 도톰한 9-slice 버튼(BugsArt.ChunkyButton, 흰색으로 그려 색을 입힘: 잎 초록 RETRY, 나무색 HOME, 노랑 CONTINUE) + 갈색 아이콘. 실드 버튼 = 나무색 도톰한 원형 버튼(BugsArt.ChunkyCircle) + 큰 방패(BugsArt.Shield) + 둘레 파란 게이지 링(BugsArt.Ring, Filled Radial). 누르면 0.93배로 눌리고, 켜지면 하늘빛 + 방패가 두근거림, 못 켤 만큼 비면 링 회색 + 방패 흐림
@@ -50,7 +50,8 @@
 ## 코드 구조 (`Assets/BugsBugs/Scripts`)
 - `BugsBugsGame.cs` — 카메라, 스프라이트(코드로 생성), 플레이어, 장애물(오브젝트 풀), UI 전부를 코드로 만듦. 상태: Title / Playing / Paused / Dying / Result. 최고 점수는 PlayerPrefs `BugsBugs_Best`
 - `AuthManager.cs` — 강의 코드(10강). 게스트 로그인(Firebase 익명 가입 / refreshToken 으로 같은 손님 유지). 로그인 성공 시 Game 씬으로 감. `Logout()` 은 Login 씬으로. 로그인/로그아웃 Debug.Log. **이 파일은 가능하면 건드리지 않기**
-- `ScoreSaver.cs` — 매 판 `Save(score)`: 서버의 내 기록을 먼저 읽고 더 높을 때만 `scores/{uid}` 에 `{name, score}` PUT (낮으면 "not saved" 로그). dbUrl 끝의 / 는 TrimEnd
+- `ScoreSaver.cs` — 매 판 `Save(score)`: 서버의 내 기록을 먼저 읽고 더 높을 때만 `scores/{uid}` 에 `{name, score}` PUT (낮으면 "not saved" 로그). dbUrl 끝의 / 는 TrimEnd. name 은 `Leaderboard.DisplayName` (닉네임 있으면 닉네임)
+- `Leaderboard.cs` — 랭킹. `scores.json?orderBy="score"&limitToLast=10` 로 상위 10명, 10위 밖이면 내 기록 + `startAt=내점수+1` 개수로 내 순위. 응답은 사전 모양이라 작은 JSON 파서 직접 씀. 닉네임 = PlayerPrefs `BugsBugs_Nick` (최대 8글자, 따옴표·꺾쇠 제거, 비우면 손님 이름). 닉네임 바꾸면 서버에 내 기록이 있을 때 `scores/{uid}/name` 도 바로 바꿈. BugsBugsGame.Start 가 자동으로 붙임 (ScoreSaver dbUrl)
 - `DummyAds.cs` — 11강 실습파일 (가짜 광고 SDK). OnGUI 글꼴만 주아로 바꿈 (웹 기본 글꼴엔 한글이 없음)
 - `AdStats.cs` — 11강 실습 12. 광고 횟수를 `adstats/{uid}/interstitial|rewarded` 에 기록
 - `MenuUI.cs` — 강의용 Menu 씬 (지금 안 씀)
@@ -70,7 +71,7 @@
 ## 10강 — 로그인 + 점수 저장
 - 로그인 성공 시 Menu 대신 Game 씬으로 감 (강의 과제의 "Menu 에 손님 번호" 역할은 로비 왼쪽 위 손님 이름)
 - 로비 왼쪽 위 LOGOUT + 손님 이름, 일시정지 화면 카드 아래 LOGOUT → `AuthManager.Logout()`
-- **로그인 화면 꾸미기**: Login 씬이 열리면(처음 + 로그아웃으로 돌아올 때, sceneLoaded) BugsBugsGame 을 "로그인 모드"(isLogin)로 하나 만들어 로비와 같은 숲 바닥·걷는 무당벌레·노란 로고 + 초록 **GUEST LOGIN 버튼 하나** + 상태 글자 + 사운드 버튼 + 버전을 보여줌 (나뭇잎 카드·WELCOME·안내 문구는 사용자가 어색하다/잎자루 거슬린다 해서 뺌). 씬의 원래 TMP 로그인 UI 는 Canvas 만 꺼서 숨김 (statusText 는 AuthManager 가 계속 씀 → UpdateLogin 이 따라 보여 주고 "로그인 중" 동안 버튼 막음). 로그인 모드 오브젝트는 게임 싱글톤(instance)과 따로라 Game 씬과 안 부딪힘
+- **로그인 화면 꾸미기**: Login 씬이 열리면(처음 + 로그아웃으로 돌아올 때, sceneLoaded) BugsBugsGame 을 "로그인 모드"(isLogin)로 하나 만들어 로비와 같은 숲 바닥·걷는 무당벌레·노란 로고 + **닉네임 입력 칸 + 초록 START 버튼** (닉네임 필수: 비어 있으면 START 회색 + "닉네임을 입력하고 시작하세요". 누르면 닉네임 저장 후 AuthManager.GuestLogin — 강의 코드는 그대로. 전에 정한 닉네임이 미리 채워짐) + 상태 글자 + 사운드 버튼 + 버전을 보여줌 (나뭇잎 카드·WELCOME·안내 문구는 사용자가 어색하다/잎자루 거슬린다 해서 뺌). 씬의 원래 TMP 로그인 UI 는 Canvas 만 꺼서 숨김 (statusText 는 AuthManager 가 계속 씀 → UpdateLogin 이 따라 보여 주고 "로그인 중" 동안 버튼 막음). 로그인 모드 오브젝트는 게임 싱글톤(instance)과 따로라 Game 씬과 안 부딪힘
 
 ## 11강 — 광고 (DummyAds)
 - 씬에 DummyAds / AdStats 오브젝트가 없으면 BugsBugsGame.Start 가 자기 오브젝트에 자동으로 붙임 (AdStats 는 ScoreSaver 의 dbUrl 사용)
@@ -80,7 +81,25 @@
 - 광고 X 버튼과 일시정지 버튼이 같은 자리라 광고를 닫으면 일시정지되던 버그 → 광고가 닫힌 뒤 0.5초 동안 일시정지 막음 (`pauseBlockUntil`, 988ab9f)
 - Firebase 규칙에 `adstats` 블록은 사용자가 콘솔에서 추가함
 
+## 더미 결제 (2026-12-02 추가, 2026-12-03 13강 DummyIAP 로 교체)
+- 처음엔 직접 만든 `DummyStore.cs` + `Inventory.cs` (기기 저장) 였는데, 13강 과제에 맞춰 **수업 배포 모듈 `DummyIAP.cs` 로 교체하고 둘은 지움** (결제 모듈이 두 개가 되지 않게). DummyIAP.cs 는 받은 파일 그대로 (고치지 않음)
+- DummyIAP 는 BugsBugsGame.Start 가 없으면 **따로 오브젝트 "DummyIAP"** 를 만들어 붙임 (DontDestroyOnLoad 라 게임 오브젝트에 붙이면 안 됨). dbUrl = ScoreSaver 주소, 상품 목록도 코드에서 넣음. Start 마다 `DummyIAP.Init(uid, idToken, OnIapReady)` → 서버의 코인·보유 상품 읽기 (= 구매 복원, 계정 기준). `OnChanged = OnIapChanged`, OnDestroy 에서 null
+- 상품: 소모성 `coin_100` (코인 100개, 1,200원) / 비소모성 `map_desert` · `map_snow` · `map_autumn` (각 1,200원), `no_ads` 3,300원 (예전 id `remove_ads` 는 안 씀). 가격·이름은 `DummyIAP.GetProduct` 에서 받아 표시
+- 결과 처리 (`OnPurchaseResult`): Success (맵 바로 적용) / Pending ("결제 대기 중", 나중에 OnChanged 로 갱신) / Cancelled / AlreadyOwned / Failed
+- 복원 버튼은 **뺌** (사용자 결정: 게스트 계정이 브라우저마다 달라서 의미 없음, DummyIAP 가 들어올 때마다 자동 복원). 스토어 준비 전엔 가격 버튼 회색 + "스토어 연결 중..." → 5초 넘으면 "연결하지 못했어요", 상점을 다시 열면 Init 재시도 (`StartIapInit`, `UpdateShopStatus`)
+- 코인 쓰는 곳: 결과 화면 주황 버튼 **"코인 30개로 이어하기"** (`SpendCoinsForContinue` → `DummyIAP.Spend(30)` 성공 답을 받은 뒤 Revive). 광고 이어하기와 합쳐 한 판에 한 번, 광고 하루 횟수와는 별개. 깎는 중엔 RETRY/HOME 막음
+- 테스트: 재생 중 Hierarchy 의 DontDestroyOnLoad > DummyIAP 의 Test Mode (Normal / AlwaysFail / Pending)
+- **Firebase 규칙: `firebase_rules.txt` 의 `wallets` 추가 + `purchases` 블록을 그 파일 것으로 교체 (사용자가 콘솔에서)**
+- 맵: `BugsArt.GroundTheme` (숲 Forest / 사막 Desert / 눈밭 Snow / 가을 숲 Autumn) — 같은 바닥 그림 함수에 색만 다르게. 고른 맵 PlayerPrefs `BugsBugs_Map` (안 산 맵이면 숲). 카메라 바탕색도 맵마다
+- 상점 (로비 SHOP) → 나뭇잎 카드 430×740: 맵 4줄 (미리보기 그림 + 이름·설명 + 가격 / 사용 / 사용 중) + 광고 제거 줄 (구매 완료) + 코인 100개 줄 (설명 자리에 가진 코인) + 상태 글자 + OK. 산 맵은 바로 적용
+- 광고 제거 = **전면 광고만** 없앰 (AfterGameOver). 이어하기 보상형 광고는 원할 때 보는 거라 그대로
+- 맵 가치 (12강 피드백 "배경만 바뀌어 1,200원 가치가 약함" 반영, 2026-12-03): 맵마다 날씨 — 사막 모래바람 / 눈밭 눈송이 / 가을 숲 낙엽 (`Weather`, `SetWeather`, `UpdateWeather`, 조각 34개를 재사용, sortingOrder -5 라 벌레를 안 가림) + 벌레 색을 맵에 맞춰 살짝 (`MapDef.bugTint`). 난이도는 그대로 (돈 낸 사람이 랭킹에서 유리하지 않게). 숲(무료)은 날씨 없음
+- 한글화 (같은 피드백): 큰 버튼·제목 (PLAY, SHOP, GAME OVER, CONTINUE 등) 은 영어 그대로, 안내 문구만 한글 — 조작 안내, 방패 버튼 아래, HOW TO PLAY 꼬리표, 이어하기 남은 횟수, 상점 광고 제거 그림
+- 규칙이 없으면 DummyIAP 초기화가 실패해서 상점 버튼이 잠김 (2026-12-03 "1,200원 버튼이 안 눌림" 원인 = 콘솔 규칙에 `wallets` 가 없었음). **전체 규칙은 저장소의 `firebase_rules.json`** (scores + adstats + wallets + purchases) — 이걸 콘솔 규칙 탭에 통째로 붙여 넣고 게시
+
 ## 발표 자료 / 노션 (claude.ai)
+- **역기획서 (Claude Docs)**: https://claude.ai/artifact/WJwcRjCe8KFjRGC24mYcq8 — 12개 장 (개요 ~ 향후 계획, 화면 흐름 도표)
+- **기말 프로토타입 발표 덱 (7장)**: https://claude.ai/artifact/7p9LvehgnKexdUnM6QLc6W — 표지 / 소개 / 조작 / 프로토타입에 들어간 것 / 상점 / 시연(QR) / 감사. 사용자가 직접 고친 슬라이드가 있으니 고치기 전에 꼭 다시 읽기. 상점 슬라이드는 예전 구조 (DummyStore·현금 맵) 라 구조 바꾸면 같이 고칠 것
 - 중간 발표 덱: https://claude.ai/artifact/BmyobsAHV2L38H5621s85o
 - 11강 발표 덱 (자세한 버전, 11장→ 사용자가 과제 체크 슬라이드 지움): https://claude.ai/artifact/YFC96RgZNawg3Lx361uuRv
 - **11강 발표 덱 (간단, 실제 발표용)**: https://claude.ai/artifact/R8HNTWcy7kEpopxrxxvD4j — 6장: 표지+QR / 이번에 한 것 / 광고 보고 이어하기 / 전면 광고·회색 버튼 / 빌드 시연+QR / 감사합니다. 사용자는 구조 설명 없이 "한 것 + 시연"만 원함
@@ -96,20 +115,50 @@
 - 노션: 맨 위 "랜딩페이지 주소" 한 줄. 기획노트 토글(13강 1.5 이름 그대로): 한 줄 정의 / 시각 규칙(랜딩페이지 색·글자·선 줄 추가) / 쓴 자료 / AI 사용 기록(13강 고친 기록 7줄) / 고치기 전 화면(첫 초안 캡처 2장) / 이 게임에만 있는 요소 / 받은 피드백(다음 시간에 채움)
 - 첫 초안(고치기 전)은 scratchpad 에만 있었음 — 다시 필요하면 노션 "고치기 전 화면" 토글의 캡처 참고
 
-## 지금까지 한 것 (2026-12-02 기준)
-- 마지막 커밋 `988ab9f` (광고 X → 일시정지 버그 수정), push 됨
-- 10강(로그인·점수 저장), 11강(보상형·전면 광고, adstats) 구현 완료
-- 로그인 화면 숲 테마, 이어하기 버튼 회색 비활성화
-- 게임 버전 v1.1 로 올림 (코드만. **배포된 web 빌드는 아직 v1.0**)
-- 11강 발표 덱 (간단) 완성, 실제 게임 화면 캡처 넣음
+## 지금까지 한 것 (2026-12-03 기준)
+- 마지막 커밋은 이 메모를 고친 커밋 (그 전 `f9e4124` 상점 복원 버튼 제거). **push 는 사용자가 Fork 로** — 집에서 이어 하려면 학교에서 push 했는지 먼저 확인
+- 10강(로그인·점수 저장), 11강(광고), 랭킹·닉네임, 13강 결제(DummyIAP, 코인, 코인 이어하기, 대기 결제) 코드 완료
+- 12강 피드백 반영: 안내 문구 한글화, 맵 날씨 효과
+- **배포된 web 빌드는 아직 예전 것 (v1.0)**. 유니티에서 직접 돌려 본 건 결제 일부뿐 — 빌드 전에 한 판 돌려 보기
+- 기말 프로토타입 발표 덱 + 역기획서 완성 (아래 링크)
 
-## 남은 할 일
+## 13강 과제 (결제) — 제출 조건
+- 본인 게임에 맞는 상품 2개 이상 (소모성 1개 = `coin_100`, 한 번만 사는 상품 1개 = `no_ads`)
+- 산 재화가 게임 안에서 쓰이는 곳 (지금: 코인 30개로 이어하기)
+- 성공·취소·실패·대기가 구분되어 처리 (`OnPurchaseResult`)
+- Cloudflare workers.dev 주소 1줄 + 상품 목록과 재화 쓰는 곳을 구글 클래스룸에 제출, 마감 = 다음 수업 시작 전
+
+## 12강 피드백 요약 (구글 시트, 무기명)
+- 시트: https://docs.google.com/spreadsheets/d/1lHLSPOd8FHxuS0c7-2uhQ13m1o9Vi4jBdCPwo0RcXAw — 은현우는 "요약" 시트의 은현우 줄, "서술 피드백" 시트 697~730행
+- 전체 85% (평균 79%). 낮은 항목: 보상형 광고 보상 매력 69%, 데이터 추적 계획 72%, 다시 하고 싶은 이유 72%
+- 많이 나온 의견: 영어 UI → 한글 (반영), 맵이 배경만 바뀌어 가치 약함 (날씨로 반영), 첫 판 목표 안내, 회색 공(아이템)이 좋은 걸로 안 보임, 조작감·이동속도, 스킨·캐릭터면 돈 쓸 것
+
+## 다음에 할 일 — 합의한 구조 (2026-12-03, 아직 코드 안 함)
+- **재화 구조** (사용자 결정, "진짜 출시할 생각으로"):
+  - 현금 → **광고 제거** (3,300원, 그대로 현금 상품) / 현금 → **코인 묶음** (1,200원 = 100개)
+  - 코인 (유료) → **맵, 캐릭터 스킨** 구매 + 이어하기 30개 (맵은 현금 대신 코인 가격으로 바꿈)
+  - 플레이 중 줍는 **두 번째 재화** (이름 미정: 잎사귀 / 꿀방울 등, 코인과 모양·이름을 꼭 다르게) → **아이템 지속시간 강화** (꽃 2종 + 콩벌레, 각 5단계 정도). 강화는 무료 재화로만 → 돈 낸 사람이 랭킹에서 유리하지 않음
+  - 코인으로 산 맵·스킨도 `purchases/{uid}/{거래번호}` 에 `{product, time}` 으로 남기면 DummyIAP 초기화 때 저절로 복원됨. 무료 재화·강화 단계는 새 경로 (예: `progress/{uid}`) + 규칙 블록 하나 추가 필요
+- **로비 정리** (버튼이 많아지는 걱정 → 버튼 수는 오히려 줄임):
+  - 위: 프로필(왼쪽) / 코인 [+] · 무료 재화 표시 / ⚙ 설정
+  - 가운데: 로고 + 무당벌레 → **캐릭터를 누르면 꾸미기** (맵·스킨 고르기, 잠긴 건 자물쇠 + 코인 가격, 코인 모자라면 "코인 사러 가기")
+  - 아래: 큰 PLAY + 보조 3개 **상점 (현금 상품만) · 강화 (살 수 있으면 빨간 점) · 랭킹**
+  - HOW TO PLAY, LOGOUT, 소리 → ⚙ 설정 팝업 안으로 (첫 판 전 안내는 자동이라 로비에 필요 없음)
+  - 결과 화면에 "잎사귀 N개 모았어요 → 강화" 연결
+- **순서**: ① 사용자가 콘솔 규칙 확인 (`firebase_rules.json`) → 상점이 열리는지 확인 ② 설정 팝업 ③ 상점은 현금 상품만, 꾸미기 화면 (맵 = 코인) ④ 무료 재화 줍기 + 강화 ⑤ 스킨 (꾸미기에 칸만 추가, 시간 없으면 뺌)
+- 스킨 후보: 기본 / 노랑 (기록 300점) / 칠성 (600점) / 반딧불이 (코인) / 황금 (코인) — 색·무늬만 바꿈
+- 벌레 추가 (LV6~7: 메뚜기 점프, 개미 행렬 등) 는 그 다음 후보. 스킬 버튼 추가는 비추천 (조작 단순함이 가장 칭찬받은 점) → 대신 이동속도 꽃 아이템 정도
+
+## 남은 할 일 (예전 것)
 1. **WebGL 다시 빌드 → web 커밋 → push** (v1.1 표시 + 광고 X 버그 수정이 배포본에 아직 없음). 씬 목록 Login → Game 순서 확인
-2. **랭킹 시스템** (사용자가 물어봐서 제안만 함, 진행 여부 답 기다리는 중):
-   - `Leaderboard.cs` 로 `scores.json?orderBy="score"&limitToLast=10` 받아오기
-   - 로비에 나무색 RANKING 버튼 → 나뭇잎 카드에 1~10위 (1~3위 노랑, 내 줄 강조, 10위 밖이면 맨 아래 내 기록)
-   - Firebase 규칙 `scores` 안에 `".indexOn": "score"` 추가 필요 (사용자가 콘솔에서)
-   - 정할 것: 닉네임 입력 넣을지 (지금은 "손님 ab12cd"), 결과 화면에 "현재 n위" 넣을지
+2. **랭킹 시스템 — 코드 완료 (2026-12-02), 확인 필요**:
+   - 로비 아래 HOW TO PLAY(초록) 옆에 RANKING(나무색) → 나뭇잎 카드에 1~10위 (1~3위 노랑, 내 줄 밝은 띠, 10위 밖이면 맨 아래 내 순위·기록) + OK 버튼 (NAME 버튼은 사용자 요청으로 뺌)
+   - 닉네임: 로그인 화면에서 필수로 입력 (Login 씬엔 Leaderboard 가 없어서 서버 이름은 Game 씬에 들어갈 때 `renamePending` 으로 맞춤). 나중에 바꾸려면 로비 왼쪽 위 이름을 누름 → NICKNAME 카드 (빈 이름은 SAVE 막힘)
+   - 결과 화면 순위 표시는 안 넣기로 함 (로비만)
+   - 닉네임 중복은 **허용** (사용자 결정). 대신 랭킹·로비 이름 뒤에 작고 흐린 꼬리표 `#uid앞4글자` (`Leaderboard.Tag`, `NameWithTag`). 손님 이름("손님 ab12cd")엔 생략. 이름이 길면 Best Fit 으로 글자 줄임. 이름은 CleanNickname 으로 꺾쇠를 빼서 서식 태그(rich text) 써도 안전
+   - **Firebase 규칙 `scores` 안에 `".indexOn": "score"` 추가 필요 (사용자가 콘솔에서)** — 없으면 "랭킹을 불러오지 못했어요"
+   - 아직 유니티 에디터·폰에서 직접 안 돌려 봄. Leaderboard.cs.meta 는 유니티가 열 때 만듦 → 같이 커밋
+   - WebGL PC 브라우저에서는 InputField 한글 조합(IME)이 잘 안 될 수 있음. 폰은 기본 키보드라 괜찮을 것
 3. 발표 전: 덱의 QR 이 workers.dev 로 열리는지 폰으로 확인, 덱 공유 설정 (지금 나만 보기)
 4. 노션 페이지 커버·아이콘: Notion MCP 는 외부 URL 만 받음. 예전에 `web/notion/` 에 올렸던 이미지는 다시 빌드하면서 지워짐 → 직접 업로드하거나, 다시 web 에 올려 URL 로 설정
 5. (선택) 자세한 덱의 Firebase `scores` / `adstats` 화면 캡처 칸 채우기

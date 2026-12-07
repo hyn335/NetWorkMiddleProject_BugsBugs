@@ -615,20 +615,47 @@ public static class BugsArt
         return col;
     }
 
-    // ================================================================= 배경 : 숲 바닥 (위아래로 끊김 없이 이어짐)
-    public static Color Ground(int x, int y, int w, int h)
+    // ================================================================= 배경 : 바닥 (위아래로 끊김 없이 이어짐)
+    // 맵마다 색만 다른 테마 (상점에서 사서 바꿈). 숲 = 기본 무료
+    public class GroundTheme
+    {
+        public Color baseA, baseB;     // 큰 얼룩 두 색
+        public Color clump;            // 진한 덩어리 (풀숲 / 모래 물결 / 눈 그늘 / 낙엽 더미)
+        public Color patch;            // 드문드문 조각 (흙길 / 바위 / 얼음 / 흙)
+        public Color dot1, dot2, dot3; // 작은 점 (꽃 / 조개 / 눈송이 / 낙엽)
+    }
+
+    public static readonly GroundTheme Forest = new GroundTheme {
+        baseA = Hex("#93C66A"), baseB = Hex("#7FB658"), clump = Hex("#679E4C"), patch = Hex("#C9B27E"),
+        dot1 = Hex("#FFF7E0"), dot2 = Hex("#FFE07A"), dot3 = Hex("#B9AE96") };
+    public static readonly GroundTheme Desert = new GroundTheme {
+        baseA = Hex("#EFD9A2"), baseB = Hex("#E2C485"), clump = Hex("#D2AE6C"), patch = Hex("#C68E5A"),
+        dot1 = Hex("#FFF6EA"), dot2 = Hex("#F2B7A4"), dot3 = Hex("#A3906F") };
+    public static readonly GroundTheme Snow = new GroundTheme {
+        baseA = Hex("#EEF5FA"), baseB = Hex("#E4EEF6"), clump = Hex("#D6E4F0"), patch = Hex("#C8DFF0"), // 얼룩이 위장무늬처럼 보이지 않게 대비를 낮춤
+        dot1 = Hex("#FFFFFF"), dot2 = Hex("#A9D3F0"), dot3 = Hex("#98A6B4") };
+    public static readonly GroundTheme Autumn = new GroundTheme {
+        baseA = Hex("#D7AA62"), baseB = Hex("#C8934C"), clump = Hex("#B4743E"), patch = Hex("#8C6A46"),
+        dot1 = Hex("#D9553C"), dot2 = Hex("#F2C24F"), dot3 = Hex("#7A5232") };
+
+    public static Color Ground(int x, int y, int w, int h) { return GroundWith(Forest, x, y, w, h); }
+
+    // Bake 에 넘길 그림 함수 (테마를 정해 둔 것)
+    public static PixelFunc GroundOf(GroundTheme t) { return (x, y, w, h) => GroundWith(t, x, y, w, h); }
+
+    public static Color GroundWith(GroundTheme t, int x, int y, int w, int h)
     {
         // 큰 얼룩 + 중간 얼룩 + 잔디 결
         float n = 0.55f * Noise(x, y, w, h, 48, 1) + 0.3f * Noise(x, y, w, h, 24, 2) + 0.15f * Noise(x, y, w, h, 12, 3);
-        Color col = Color.Lerp(Hex("#93C66A"), Hex("#7FB658"), n);
+        Color col = Color.Lerp(t.baseA, t.baseB, n);
 
-        // 진한 풀숲 덩어리
+        // 진한 덩어리
         float clump = Noise(x, y, w, h, 32, 4) * 0.7f + Noise(x, y, w, h, 16, 5) * 0.3f;
-        col = Color.Lerp(col, Hex("#679E4C"), Smooth(0.58f, 0.66f, clump));
+        col = Color.Lerp(col, t.clump, Smooth(0.58f, 0.66f, clump));
 
-        // 흙길 조각
+        // 조각
         float dirt = Noise(x, y, w, h, 64, 6) * 0.75f + Noise(x, y, w, h, 16, 7) * 0.25f;
-        col = Color.Lerp(col, Hex("#C9B27E"), Smooth(0.72f, 0.78f, dirt) * 0.6f);
+        col = Color.Lerp(col, t.patch, Smooth(0.72f, 0.78f, dirt) * 0.6f);
 
         // 잔디 결 (아주 작은 밝기 차이)
         col = Shade(col, 0.96f + 0.08f * Hash(x, y, 8));
@@ -641,7 +668,7 @@ public static class BugsArt
         {
             Vector2 center = new Vector2(cx * cell + 3 + Hash(cx, cy, 10) * 6, cy * cell + 3 + Hash(cx, cy, 11) * 6);
             float d = Vector2.Distance(new Vector2(x, y), center);
-            Color dot = roll < 0.03f ? Hex("#FFF7E0") : roll < 0.06f ? Hex("#FFE07A") : Hex("#B9AE96");
+            Color dot = roll < 0.03f ? t.dot1 : roll < 0.06f ? t.dot2 : t.dot3;
             col = Color.Lerp(col, dot, Mathf.Clamp01(1.8f - d));
         }
         col.a = 1f;
