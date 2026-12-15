@@ -1,0 +1,1502 @@
+{
+ "uid00g9rtsue4": {
+  "-Oe000001": {
+   "name": "session_start",
+   "session": "S1797147960000",
+   "time": 1797147990000,
+   "first": true
+  },
+  "-Oe000002": {
+   "name": "game_start",
+   "session": "S1797147960000",
+   "time": 1797148011000
+  },
+  "-Oe000003": {
+   "name": "game_over",
+   "session": "S1797147960000",
+   "time": 1797148038000,
+   "score": 43
+  }
+ },
+ "uid019jktkaeh": {
+  "-Oe000004": {
+   "name": "session_start",
+   "session": "S1796869500000",
+   "time": 1796869522000,
+   "first": true
+  },
+  "-Oe000005": {
+   "name": "game_start",
+   "session": "S1796869500000",
+   "time": 1796869552000
+  },
+  "-Oe000006": {
+   "name": "game_over",
+   "session": "S1796869500000",
+   "time": 1796869595000,
+   "score": 59
+  },
+  "-Oe000007": {
+   "name": "ad_show",
+   "session": "S1796869500000",
+   "time": 1796869641000,
+   "kind": "rewarded"
+  },
+  "-Oe000008": {
+   "name": "ad_reward",
+   "session": "S1796869500000",
+   "time": 1796869653000,
+   "reward": "double_score"
+  },
+  "-Oe000009": {
+   "name": "game_start",
+   "session": "S1796869500000",
+   "time": 1796869695000
+  },
+  "-Oe000010": {
+   "name": "game_over",
+   "session": "S1796869500000",
+   "time": 1796869723000,
+   "score": 84
+  },
+  "-Oe000011": {
+   "name": "ad_show",
+   "session": "S1796869500000",
+   "time": 1796869734000,
+   "kind": "rewarded"
+  },
+  "-Oe000012": {
+   "name": "ad_reward",
+   "session": "S1796869500000",
+   "time": 1796869770000,
+   "reward": "double_score"
+  },
+  "-Oe000013": {
+   "name": "ad_show",
+   "session": "S1796869500000",
+   "time": 1796869787000,
+   "kind": "interstitial"
+  },
+  "-Oe000014": {
+   "name": "game_start",
+   "session": "S1796869500000",
+   "time": 1796869809000
+  },
+  "-Oe000015": {
+   "name": "game_over",
+   "session": "S1796869500000",
+   "time": 1796869845000,
+   "score": 30
+  },
+  "-Oe000016": {
+   "name": "session_start",
+   "session": "S1797043440000",
+   "time": 1797043452000,
+   "first": false
+  },
+  "-Oe000017": {
+   "name": "game_start",
+   "session": "S1797043440000",
+   "time": 1797043474000
+  },
+  "-Oe000018": {
+   "name": "game_over",
+   "session": "S1797043440000",
+   "time": 1797043489000,
+   "score": 6
+  },
+  "-Oe000019": {
+   "name": "purchase",
+   "session": "S1797043440000",
+   "time": 1797043527000,
+   "product": "coin_100",
+   "state": "Cancelled"
+  }
+ },
+ "uid02f36k05v7": {
+  "-Oe000020": {
+   "name": "session_start",
+   "session": "S1797129420000",
+   "time": 1797129441000,
+   "first": true
+  },
+  "-Oe000021": {
+   "name": "game_start",
+   "session": "S1797129420000",
+   "time": 1797129474000
+  },
+  "-Oe000022": {
+   "name": "game_over",
+   "session": "S1797129420000",
+   "time": 1797129483000,
+   "score": 65
+  },
+  "-Oe000023": {
+   "name": "game_start",
+   "session": "S1797129420000",
+   "time": 1797129519000
+  },
+  "-Oe000024": {
+   "name": "game_over",
+   "session": "S1797129420000",
+   "time": 1797129552000,
+   "score": 76
+  },
+  "-Oe000025": {
+   "name": "ad_show",
+   "session": "S1797129420000",
+   "time": 1797129602000,
+   "kind": "rewarded"
+  },
+  "-Oe000026": {
+   "name": "ad_reward",
+   "session": "S1797129420000",
+   "time": 1797129634000,
+   "reward": "double_score"
+  },
+  "-Oe000027": {
+   "name": "ad_show",
+   "session": "S1797129420000",
+   "time": 1797129684000,
+   "kind": "interstitial"
+  },
+  "-Oe000028": {
+   "name": "session_start",
+   "session": "S1797325320000",
+   "time": 1797325341000,
+   "first": false
+  },
+  "-Oe000029": {
+   "name": "game_start",
+   "session": "S1797325320000",
+   "time": 1797325358000
+  }
+ },
+ "uid03sg0gcnvb": {
+  "-Oe000030": {
+   "name": "session_start",
+   "session": "S1797241080000",
+   "time": 1797241103000,
+   "first": true
+  },
+  "-Oe000031": {
+   "name": "game_start",
+   "session": "S1797241080000",
+   "time": 1797241124000
+  },
+  "-Oe000032": {
+   "name": "game_over",
+   "session": "S1797241080000",
+   "time": 1797241178000,
+   "score": 21
+  },
+  "-Oe000033": {
+   "name": "ad_show",
+   "session": "S1797241080000",
+   "time": 1797241197000,
+   "kind": "rewarded"
+  },
+  "-Oe000034": {
+   "name": "ad_reward",
+   "session": "S1797241080000",
+   "time": 1797241234000,
+   "reward": "double_score"
+  },
+  "-Oe000035": {
+   "name": "game_start",
+   "session": "S1797241080000",
+   "time": 1797241255000
+  },
+  "-Oe000036": {
+   "name": "game_over",
+   "session": "S1797241080000",
+   "time": 1797241298000,
+   "score": 29
+  },
+  "-Oe000037": {
+   "name": "ad_show",
+   "session": "S1797241080000",
+   "time": 1797241349000,
+   "kind": "interstitial"
+  }
+ },
+ "uid04zck8nz70": {
+  "-Oe000038": {
+   "name": "session_start",
+   "session": "S1797157140000",
+   "time": 1797157180000,
+   "first": true
+  },
+  "-Oe000039": {
+   "name": "game_start",
+   "session": "S1797157140000",
+   "time": 1797157216000
+  },
+  "-Oe000040": {
+   "name": "game_over",
+   "session": "S1797157140000",
+   "time": 1797157223000,
+   "score": 81
+  },
+  "-Oe000041": {
+   "name": "ad_show",
+   "session": "S1797157140000",
+   "time": 1797157255000,
+   "kind": "rewarded"
+  },
+  "-Oe000042": {
+   "name": "ad_reward",
+   "session": "S1797157140000",
+   "time": 1797157281000,
+   "reward": "double_score"
+  },
+  "-Oe000043": {
+   "name": "game_start",
+   "session": "S1797157140000",
+   "time": 1797157291000
+  },
+  "-Oe000044": {
+   "name": "game_over",
+   "session": "S1797157140000",
+   "time": 1797157304000,
+   "score": 16
+  },
+  "-Oe000045": {
+   "name": "ad_show",
+   "session": "S1797157140000",
+   "time": 1797157353000,
+   "kind": "rewarded"
+  },
+  "-Oe000046": {
+   "name": "ad_show",
+   "session": "S1797157140000",
+   "time": 1797157389000,
+   "kind": "interstitial"
+  }
+ },
+ "uid050dgsz32i": {
+  "-Oe000047": {
+   "name": "session_start",
+   "session": "S1796873400000",
+   "time": 1796873456000,
+   "first": true
+  },
+  "-Oe000048": {
+   "name": "game_start",
+   "session": "S1796873400000",
+   "time": 1796873462000
+  },
+  "-Oe000049": {
+   "name": "game_over",
+   "session": "S1796873400000",
+   "time": 1796873508000,
+   "score": 31
+  },
+  "-Oe000050": {
+   "name": "game_start",
+   "session": "S1796873400000",
+   "time": 1796873565000
+  },
+  "-Oe000051": {
+   "name": "game_over",
+   "session": "S1796873400000",
+   "time": 1796873612000,
+   "score": 79
+  },
+  "-Oe000052": {
+   "name": "session_start",
+   "session": "S1796979540000",
+   "time": 1796979562000,
+   "first": false
+  },
+  "-Oe000053": {
+   "name": "game_start",
+   "session": "S1796979540000",
+   "time": 1796979571000
+  },
+  "-Oe000054": {
+   "name": "game_over",
+   "session": "S1796979540000",
+   "time": 1796979619000,
+   "score": 10
+  },
+  "-Oe000055": {
+   "name": "game_start",
+   "session": "S1796979540000",
+   "time": 1796979665000
+  },
+  "-Oe000056": {
+   "name": "game_over",
+   "session": "S1796979540000",
+   "time": 1796979725000,
+   "score": 15
+  },
+  "-Oe000057": {
+   "name": "ad_show",
+   "session": "S1796979540000",
+   "time": 1796979783000,
+   "kind": "rewarded"
+  }
+ },
+ "uid06keavci0j": {
+  "-Oe000058": {
+   "name": "session_start",
+   "session": "S1797152340000",
+   "time": 1797152395000,
+   "first": true
+  },
+  "-Oe000059": {
+   "name": "game_start",
+   "session": "S1797152340000",
+   "time": 1797152433000
+  },
+  "-Oe000060": {
+   "name": "purchase",
+   "session": "S1797152340000",
+   "time": 1797152455000,
+   "product": "coin_100",
+   "state": "Success"
+  }
+ },
+ "uid07ru8arayh": {
+  "-Oe000061": {
+   "name": "session_start",
+   "session": "S1797147060000",
+   "time": 1797147093000,
+   "first": true
+  },
+  "-Oe000062": {
+   "name": "game_start",
+   "session": "S1797147060000",
+   "time": 1797147119000
+  },
+  "-Oe000063": {
+   "name": "purchase",
+   "session": "S1797147060000",
+   "time": 1797147160000,
+   "product": "coin_100",
+   "state": "Cancelled"
+  }
+ },
+ "uid08vp94be4x": {
+  "-Oe000064": {
+   "name": "session_start",
+   "session": "S1797149520000",
+   "time": 1797149541000,
+   "first": true
+  },
+  "-Oe000065": {
+   "name": "game_start",
+   "session": "S1797149520000",
+   "time": 1797149558000
+  },
+  "-Oe000066": {
+   "name": "game_over",
+   "session": "S1797149520000",
+   "time": 1797149618000,
+   "score": 51
+  },
+  "-Oe000067": {
+   "name": "game_start",
+   "session": "S1797149520000",
+   "time": 1797149638000
+  },
+  "-Oe000068": {
+   "name": "game_over",
+   "session": "S1797149520000",
+   "time": 1797149650000,
+   "score": 69
+  },
+  "-Oe000069": {
+   "name": "game_start",
+   "session": "S1797149520000",
+   "time": 1797149667000
+  },
+  "-Oe000070": {
+   "name": "game_over",
+   "session": "S1797149520000",
+   "time": 1797149687000,
+   "score": 12
+  },
+  "-Oe000071": {
+   "name": "session_start",
+   "session": "S1797244260000",
+   "time": 1797244268000,
+   "first": false
+  }
+ },
+ "uid09u35qeemz": {
+  "-Oe000072": {
+   "name": "session_start",
+   "session": "S1796974380000",
+   "time": 1796974391000,
+   "first": true
+  },
+  "-Oe000073": {
+   "name": "game_start",
+   "session": "S1796974380000",
+   "time": 1796974409000
+  },
+  "-Oe000074": {
+   "name": "game_over",
+   "session": "S1796974380000",
+   "time": 1796974435000,
+   "score": 47
+  },
+  "-Oe000075": {
+   "name": "game_start",
+   "session": "S1796974380000",
+   "time": 1796974493000
+  },
+  "-Oe000076": {
+   "name": "game_over",
+   "session": "S1796974380000",
+   "time": 1796974509000,
+   "score": 9
+  },
+  "-Oe000077": {
+   "name": "ad_show",
+   "session": "S1796974380000",
+   "time": 1796974568000,
+   "kind": "interstitial"
+  },
+  "-Oe000078": {
+   "name": "game_start",
+   "session": "S1796974380000",
+   "time": 1796974625000
+  },
+  "-Oe000079": {
+   "name": "game_over",
+   "session": "S1796974380000",
+   "time": 1796974664000,
+   "score": 42
+  },
+  "-Oe000080": {
+   "name": "ad_show",
+   "session": "S1796974380000",
+   "time": 1796974672000,
+   "kind": "rewarded"
+  },
+  "-Oe000081": {
+   "name": "ad_reward",
+   "session": "S1796974380000",
+   "time": 1796974720000,
+   "reward": "double_score"
+  },
+  "-Oe000082": {
+   "name": "session_start",
+   "session": "S1797318780000",
+   "time": 1797318825000,
+   "first": false
+  },
+  "-Oe000083": {
+   "name": "game_start",
+   "session": "S1797318780000",
+   "time": 1797318877000
+  },
+  "-Oe000084": {
+   "name": "game_over",
+   "session": "S1797318780000",
+   "time": 1797318895000,
+   "score": 6
+  },
+  "-Oe000085": {
+   "name": "game_start",
+   "session": "S1797318780000",
+   "time": 1797318904000
+  },
+  "-Oe000086": {
+   "name": "game_over",
+   "session": "S1797318780000",
+   "time": 1797318923000,
+   "score": 78
+  },
+  "-Oe000087": {
+   "name": "ad_show",
+   "session": "S1797318780000",
+   "time": 1797318953000,
+   "kind": "interstitial"
+  },
+  "-Oe000088": {
+   "name": "game_start",
+   "session": "S1797318780000",
+   "time": 1797318995000
+  },
+  "-Oe000089": {
+   "name": "game_over",
+   "session": "S1797318780000",
+   "time": 1797319051000,
+   "score": 80
+  },
+  "-Oe000090": {
+   "name": "game_start",
+   "session": "S1797318780000",
+   "time": 1797319078000
+  },
+  "-Oe000091": {
+   "name": "game_over",
+   "session": "S1797318780000",
+   "time": 1797319123000,
+   "score": 74
+  },
+  "-Oe000092": {
+   "name": "game_start",
+   "session": "S1797318780000",
+   "time": 1797319155000
+  },
+  "-Oe000093": {
+   "name": "game_over",
+   "session": "S1797318780000",
+   "time": 1797319179000,
+   "score": 8
+  },
+  "-Oe000094": {
+   "name": "game_start",
+   "session": "S1797318780000",
+   "time": 1797319201000
+  },
+  "-Oe000095": {
+   "name": "game_over",
+   "session": "S1797318780000",
+   "time": 1797319257000,
+   "score": 28
+  },
+  "-Oe000096": {
+   "name": "ad_show",
+   "session": "S1797318780000",
+   "time": 1797319316000,
+   "kind": "interstitial"
+  }
+ },
+ "uid100u4h0h4e": {
+  "-Oe000097": {
+   "name": "session_start",
+   "session": "S1796897760000",
+   "time": 1796897778000,
+   "first": true
+  },
+  "-Oe000098": {
+   "name": "game_start",
+   "session": "S1796897760000",
+   "time": 1796897807000
+  },
+  "-Oe000099": {
+   "name": "game_over",
+   "session": "S1796897760000",
+   "time": 1796897820000,
+   "score": 13
+  },
+  "-Oe000100": {
+   "name": "game_start",
+   "session": "S1796897760000",
+   "time": 1796897865000
+  },
+  "-Oe000101": {
+   "name": "game_over",
+   "session": "S1796897760000",
+   "time": 1796897875000,
+   "score": 18
+  },
+  "-Oe000102": {
+   "name": "game_start",
+   "session": "S1796897760000",
+   "time": 1796897935000
+  },
+  "-Oe000103": {
+   "name": "game_over",
+   "session": "S1796897760000",
+   "time": 1796897954000,
+   "score": 32
+  },
+  "-Oe000104": {
+   "name": "game_start",
+   "session": "S1796897760000",
+   "time": 1796897965000
+  },
+  "-Oe000105": {
+   "name": "game_over",
+   "session": "S1796897760000",
+   "time": 1796898000000,
+   "score": 74
+  },
+  "-Oe000106": {
+   "name": "ad_show",
+   "session": "S1796897760000",
+   "time": 1796898037000,
+   "kind": "rewarded"
+  },
+  "-Oe000107": {
+   "name": "ad_reward",
+   "session": "S1796897760000",
+   "time": 1796898084000,
+   "reward": "double_score"
+  },
+  "-Oe000108": {
+   "name": "session_start",
+   "session": "S1796958240000",
+   "time": 1796958277000,
+   "first": false
+  },
+  "-Oe000109": {
+   "name": "game_start",
+   "session": "S1796958240000",
+   "time": 1796958292000
+  },
+  "-Oe000110": {
+   "name": "game_over",
+   "session": "S1796958240000",
+   "time": 1796958337000,
+   "score": 15
+  },
+  "-Oe000111": {
+   "name": "game_start",
+   "session": "S1796958240000",
+   "time": 1796958376000
+  },
+  "-Oe000112": {
+   "name": "game_over",
+   "session": "S1796958240000",
+   "time": 1796958429000,
+   "score": 4
+  },
+  "-Oe000113": {
+   "name": "ad_show",
+   "session": "S1796958240000",
+   "time": 1796958458000,
+   "kind": "rewarded"
+  },
+  "-Oe000114": {
+   "name": "ad_reward",
+   "session": "S1796958240000",
+   "time": 1796958497000,
+   "reward": "double_score"
+  },
+  "-Oe000115": {
+   "name": "ad_show",
+   "session": "S1796958240000",
+   "time": 1796958534000,
+   "kind": "interstitial"
+  },
+  "-Oe000116": {
+   "name": "session_start",
+   "session": "S1797220140000",
+   "time": 1797220162000,
+   "first": false
+  },
+  "-Oe000117": {
+   "name": "game_start",
+   "session": "S1797220140000",
+   "time": 1797220215000
+  },
+  "-Oe000118": {
+   "name": "game_over",
+   "session": "S1797220140000",
+   "time": 1797220260000,
+   "score": 57
+  },
+  "-Oe000119": {
+   "name": "ad_show",
+   "session": "S1797220140000",
+   "time": 1797220317000,
+   "kind": "rewarded"
+  },
+  "-Oe000120": {
+   "name": "ad_reward",
+   "session": "S1797220140000",
+   "time": 1797220366000,
+   "reward": "double_score"
+  },
+  "-Oe000121": {
+   "name": "game_start",
+   "session": "S1797220140000",
+   "time": 1797220398000
+  },
+  "-Oe000122": {
+   "name": "game_over",
+   "session": "S1797220140000",
+   "time": 1797220437000,
+   "score": 74
+  },
+  "-Oe000123": {
+   "name": "ad_show",
+   "session": "S1797220140000",
+   "time": 1797220487000,
+   "kind": "interstitial"
+  }
+ },
+ "uid11upkhsr8d": {
+  "-Oe000124": {
+   "name": "session_start",
+   "session": "S1796963880000",
+   "time": 1796963910000,
+   "first": true
+  },
+  "-Oe000125": {
+   "name": "game_start",
+   "session": "S1796963880000",
+   "time": 1796963929000
+  }
+ },
+ "uid12vctrqxiq": {
+  "-Oe000126": {
+   "name": "session_start",
+   "session": "S1797048300000",
+   "time": 1797048305000,
+   "first": true
+  },
+  "-Oe000127": {
+   "name": "game_start",
+   "session": "S1797048300000",
+   "time": 1797048350000
+  },
+  "-Oe000128": {
+   "name": "game_over",
+   "session": "S1797048300000",
+   "time": 1797048383000,
+   "score": 65
+  },
+  "-Oe000129": {
+   "name": "game_start",
+   "session": "S1797048300000",
+   "time": 1797048435000
+  }
+ },
+ "uid135psn8vh7": {
+  "-Oe000130": {
+   "name": "session_start",
+   "session": "S1796897040000",
+   "time": 1796897065000,
+   "first": true
+  },
+  "-Oe000131": {
+   "name": "game_start",
+   "session": "S1796897040000",
+   "time": 1796897088000
+  },
+  "-Oe000132": {
+   "name": "game_over",
+   "session": "S1796897040000",
+   "time": 1796897097000,
+   "score": 71
+  },
+  "-Oe000133": {
+   "name": "game_start",
+   "session": "S1796897040000",
+   "time": 1796897102000
+  },
+  "-Oe000134": {
+   "name": "game_over",
+   "session": "S1796897040000",
+   "time": 1796897122000,
+   "score": 11
+  },
+  "-Oe000135": {
+   "name": "ad_show",
+   "session": "S1796897040000",
+   "time": 1796897139000,
+   "kind": "rewarded"
+  },
+  "-Oe000136": {
+   "name": "ad_reward",
+   "session": "S1796897040000",
+   "time": 1796897172000,
+   "reward": "double_score"
+  },
+  "-Oe000137": {
+   "name": "ad_show",
+   "session": "S1796897040000",
+   "time": 1796897222000,
+   "kind": "interstitial"
+  },
+  "-Oe000138": {
+   "name": "session_start",
+   "session": "S1797147180000",
+   "time": 1797147185000,
+   "first": false
+  },
+  "-Oe000139": {
+   "name": "game_start",
+   "session": "S1797147180000",
+   "time": 1797147244000
+  },
+  "-Oe000140": {
+   "name": "game_over",
+   "session": "S1797147180000",
+   "time": 1797147254000,
+   "score": 39
+  },
+  "-Oe000141": {
+   "name": "game_start",
+   "session": "S1797147180000",
+   "time": 1797147295000
+  },
+  "-Oe000142": {
+   "name": "game_over",
+   "session": "S1797147180000",
+   "time": 1797147347000,
+   "score": 87
+  },
+  "-Oe000143": {
+   "name": "session_start",
+   "session": "S1797322260000",
+   "time": 1797322310000,
+   "first": false
+  },
+  "-Oe000144": {
+   "name": "game_start",
+   "session": "S1797322260000",
+   "time": 1797322338000
+  },
+  "-Oe000145": {
+   "name": "game_over",
+   "session": "S1797322260000",
+   "time": 1797322373000,
+   "score": 75
+  },
+  "-Oe000146": {
+   "name": "game_start",
+   "session": "S1797322260000",
+   "time": 1797322394000
+  },
+  "-Oe000147": {
+   "name": "game_over",
+   "session": "S1797322260000",
+   "time": 1797322410000,
+   "score": 49
+  },
+  "-Oe000148": {
+   "name": "ad_show",
+   "session": "S1797322260000",
+   "time": 1797322461000,
+   "kind": "rewarded"
+  },
+  "-Oe000149": {
+   "name": "ad_show",
+   "session": "S1797322260000",
+   "time": 1797322518000,
+   "kind": "interstitial"
+  }
+ },
+ "uid147dq6bdi2": {
+  "-Oe000150": {
+   "name": "session_start",
+   "session": "S1796961660000",
+   "time": 1796961689000,
+   "first": true
+  },
+  "-Oe000151": {
+   "name": "session_start",
+   "session": "S1797228180000",
+   "time": 1797228193000,
+   "first": false
+  },
+  "-Oe000152": {
+   "name": "game_start",
+   "session": "S1797228180000",
+   "time": 1797228218000
+  },
+  "-Oe000153": {
+   "name": "game_over",
+   "session": "S1797228180000",
+   "time": 1797228236000,
+   "score": 68
+  },
+  "-Oe000154": {
+   "name": "purchase",
+   "session": "S1797228180000",
+   "time": 1797228287000,
+   "product": "coin_100",
+   "state": "Success"
+  },
+  "-Oe000155": {
+   "name": "session_start",
+   "session": "S1797301620000",
+   "time": 1797301660000,
+   "first": false
+  },
+  "-Oe000156": {
+   "name": "game_start",
+   "session": "S1797301620000",
+   "time": 1797301713000
+  },
+  "-Oe000157": {
+   "name": "game_over",
+   "session": "S1797301620000",
+   "time": 1797301727000,
+   "score": 55
+  },
+  "-Oe000158": {
+   "name": "coin_spend",
+   "session": "S1797301620000",
+   "time": 1797301768000,
+   "amount": 30,
+   "where": "double_score"
+  }
+ },
+ "uid1522b6bdbg": {
+  "-Oe000159": {
+   "name": "session_start",
+   "session": "S1796872080000",
+   "time": 1796872091000,
+   "first": true
+  },
+  "-Oe000160": {
+   "name": "game_start",
+   "session": "S1796872080000",
+   "time": 1796872098000
+  },
+  "-Oe000161": {
+   "name": "game_over",
+   "session": "S1796872080000",
+   "time": 1796872156000,
+   "score": 27
+  },
+  "-Oe000162": {
+   "name": "session_start",
+   "session": "S1796962140000",
+   "time": 1796962160000,
+   "first": false
+  },
+  "-Oe000163": {
+   "name": "game_start",
+   "session": "S1796962140000",
+   "time": 1796962217000
+  },
+  "-Oe000164": {
+   "name": "game_over",
+   "session": "S1796962140000",
+   "time": 1796962248000,
+   "score": 63
+  },
+  "-Oe000165": {
+   "name": "ad_show",
+   "session": "S1796962140000",
+   "time": 1796962284000,
+   "kind": "rewarded"
+  },
+  "-Oe000166": {
+   "name": "ad_reward",
+   "session": "S1796962140000",
+   "time": 1796962339000,
+   "reward": "double_score"
+  },
+  "-Oe000167": {
+   "name": "game_start",
+   "session": "S1796962140000",
+   "time": 1796962357000
+  },
+  "-Oe000168": {
+   "name": "game_over",
+   "session": "S1796962140000",
+   "time": 1796962393000,
+   "score": 82
+  },
+  "-Oe000169": {
+   "name": "ad_show",
+   "session": "S1796962140000",
+   "time": 1796962428000,
+   "kind": "rewarded"
+  },
+  "-Oe000170": {
+   "name": "ad_reward",
+   "session": "S1796962140000",
+   "time": 1796962438000,
+   "reward": "double_score"
+  },
+  "-Oe000171": {
+   "name": "ad_show",
+   "session": "S1796962140000",
+   "time": 1796962464000,
+   "kind": "interstitial"
+  },
+  "-Oe000172": {
+   "name": "session_start",
+   "session": "S1797134700000",
+   "time": 1797134755000,
+   "first": false
+  },
+  "-Oe000173": {
+   "name": "game_start",
+   "session": "S1797134700000",
+   "time": 1797134780000
+  },
+  "-Oe000174": {
+   "name": "game_over",
+   "session": "S1797134700000",
+   "time": 1797134812000,
+   "score": 39
+  },
+  "-Oe000175": {
+   "name": "game_start",
+   "session": "S1797134700000",
+   "time": 1797134838000
+  }
+ },
+ "uid168rbbdxe9": {
+  "-Oe000176": {
+   "name": "session_start",
+   "session": "S1797067020000",
+   "time": 1797067049000,
+   "first": true
+  },
+  "-Oe000177": {
+   "name": "game_start",
+   "session": "S1797067020000",
+   "time": 1797067062000
+  },
+  "-Oe000178": {
+   "name": "game_over",
+   "session": "S1797067020000",
+   "time": 1797067074000,
+   "score": 27
+  },
+  "-Oe000179": {
+   "name": "ad_show",
+   "session": "S1797067020000",
+   "time": 1797067113000,
+   "kind": "rewarded"
+  },
+  "-Oe000180": {
+   "name": "game_start",
+   "session": "S1797067020000",
+   "time": 1797067143000
+  },
+  "-Oe000181": {
+   "name": "game_over",
+   "session": "S1797067020000",
+   "time": 1797067155000,
+   "score": 41
+  },
+  "-Oe000182": {
+   "name": "game_start",
+   "session": "S1797067020000",
+   "time": 1797067200000
+  },
+  "-Oe000183": {
+   "name": "game_over",
+   "session": "S1797067020000",
+   "time": 1797067245000,
+   "score": 42
+  },
+  "-Oe000184": {
+   "name": "game_start",
+   "session": "S1797067020000",
+   "time": 1797067267000
+  },
+  "-Oe000185": {
+   "name": "game_over",
+   "session": "S1797067020000",
+   "time": 1797067290000,
+   "score": 74
+  },
+  "-Oe000186": {
+   "name": "ad_show",
+   "session": "S1797067020000",
+   "time": 1797067342000,
+   "kind": "interstitial"
+  }
+ },
+ "uid174h0h00xh": {
+  "-Oe000187": {
+   "name": "session_start",
+   "session": "S1796882460000",
+   "time": 1796882506000,
+   "first": true
+  },
+  "-Oe000188": {
+   "name": "game_start",
+   "session": "S1796882460000",
+   "time": 1796882566000
+  },
+  "-Oe000189": {
+   "name": "game_over",
+   "session": "S1796882460000",
+   "time": 1796882591000,
+   "score": 16
+  },
+  "-Oe000190": {
+   "name": "game_start",
+   "session": "S1796882460000",
+   "time": 1796882625000
+  },
+  "-Oe000191": {
+   "name": "game_over",
+   "session": "S1796882460000",
+   "time": 1796882647000,
+   "score": 10
+  },
+  "-Oe000192": {
+   "name": "ad_show",
+   "session": "S1796882460000",
+   "time": 1796882687000,
+   "kind": "interstitial"
+  }
+ },
+ "uid18xvs6fg46": {
+  "-Oe000193": {
+   "name": "session_start",
+   "session": "S1796882760000",
+   "time": 1796882806000,
+   "first": true
+  },
+  "-Oe000194": {
+   "name": "game_start",
+   "session": "S1796882760000",
+   "time": 1796882828000
+  },
+  "-Oe000195": {
+   "name": "game_over",
+   "session": "S1796882760000",
+   "time": 1796882842000,
+   "score": 90
+  },
+  "-Oe000196": {
+   "name": "ad_show",
+   "session": "S1796882760000",
+   "time": 1796882864000,
+   "kind": "rewarded"
+  },
+  "-Oe000197": {
+   "name": "ad_reward",
+   "session": "S1796882760000",
+   "time": 1796882902000,
+   "reward": "double_score"
+  },
+  "-Oe000198": {
+   "name": "game_start",
+   "session": "S1796882760000",
+   "time": 1796882962000
+  },
+  "-Oe000199": {
+   "name": "game_over",
+   "session": "S1796882760000",
+   "time": 1796883015000,
+   "score": 28
+  },
+  "-Oe000200": {
+   "name": "game_start",
+   "session": "S1796882760000",
+   "time": 1796883032000
+  },
+  "-Oe000201": {
+   "name": "game_over",
+   "session": "S1796882760000",
+   "time": 1796883062000,
+   "score": 71
+  },
+  "-Oe000202": {
+   "name": "ad_show",
+   "session": "S1796882760000",
+   "time": 1796883093000,
+   "kind": "rewarded"
+  },
+  "-Oe000203": {
+   "name": "ad_reward",
+   "session": "S1796882760000",
+   "time": 1796883104000,
+   "reward": "double_score"
+  },
+  "-Oe000204": {
+   "name": "purchase",
+   "session": "S1796882760000",
+   "time": 1796883144000,
+   "product": "coin_100",
+   "state": "Cancelled"
+  }
+ },
+ "uid1986whq2k1": {
+  "-Oe000205": {
+   "name": "session_start",
+   "session": "S1796879820000",
+   "time": 1796879879000,
+   "first": true
+  },
+  "-Oe000206": {
+   "name": "game_start",
+   "session": "S1796879820000",
+   "time": 1796879922000
+  },
+  "-Oe000207": {
+   "name": "game_over",
+   "session": "S1796879820000",
+   "time": 1796879954000,
+   "score": 63
+  },
+  "-Oe000208": {
+   "name": "game_start",
+   "session": "S1796879820000",
+   "time": 1796879984000
+  },
+  "-Oe000209": {
+   "name": "game_over",
+   "session": "S1796879820000",
+   "time": 1796880018000,
+   "score": 36
+  },
+  "-Oe000210": {
+   "name": "ad_show",
+   "session": "S1796879820000",
+   "time": 1796880041000,
+   "kind": "interstitial"
+  },
+  "-Oe000211": {
+   "name": "session_start",
+   "session": "S1797222900000",
+   "time": 1797222934000,
+   "first": false
+  },
+  "-Oe000212": {
+   "name": "game_start",
+   "session": "S1797222900000",
+   "time": 1797222981000
+  },
+  "-Oe000213": {
+   "name": "game_over",
+   "session": "S1797222900000",
+   "time": 1797223003000,
+   "score": 60
+  },
+  "-Oe000214": {
+   "name": "ad_show",
+   "session": "S1797222900000",
+   "time": 1797223010000,
+   "kind": "rewarded"
+  },
+  "-Oe000215": {
+   "name": "game_start",
+   "session": "S1797222900000",
+   "time": 1797223033000
+  },
+  "-Oe000216": {
+   "name": "game_over",
+   "session": "S1797222900000",
+   "time": 1797223070000,
+   "score": 16
+  },
+  "-Oe000217": {
+   "name": "ad_show",
+   "session": "S1797222900000",
+   "time": 1797223124000,
+   "kind": "rewarded"
+  },
+  "-Oe000218": {
+   "name": "ad_reward",
+   "session": "S1797222900000",
+   "time": 1797223175000,
+   "reward": "double_score"
+  },
+  "-Oe000219": {
+   "name": "ad_show",
+   "session": "S1797222900000",
+   "time": 1797223233000,
+   "kind": "interstitial"
+  },
+  "-Oe000220": {
+   "name": "game_start",
+   "session": "S1797222900000",
+   "time": 1797223292000
+  },
+  "-Oe000221": {
+   "name": "game_over",
+   "session": "S1797222900000",
+   "time": 1797223306000,
+   "score": 78
+  }
+ },
+ "uid207pkpc6wi": {
+  "-Oe000222": {
+   "name": "session_start",
+   "session": "S1797235320000",
+   "time": 1797235353000,
+   "first": true
+  },
+  "-Oe000223": {
+   "name": "game_start",
+   "session": "S1797235320000",
+   "time": 1797235364000
+  },
+  "-Oe000224": {
+   "name": "game_over",
+   "session": "S1797235320000",
+   "time": 1797235416000,
+   "score": 24
+  },
+  "-Oe000225": {
+   "name": "game_start",
+   "session": "S1797235320000",
+   "time": 1797235441000
+  },
+  "-Oe000226": {
+   "name": "game_over",
+   "session": "S1797235320000",
+   "time": 1797235456000,
+   "score": 46
+  },
+  "-Oe000227": {
+   "name": "ad_show",
+   "session": "S1797235320000",
+   "time": 1797235484000,
+   "kind": "rewarded"
+  },
+  "-Oe000228": {
+   "name": "ad_reward",
+   "session": "S1797235320000",
+   "time": 1797235505000,
+   "reward": "double_score"
+  }
+ },
+ "uid213ursy998": {
+  "-Oe000229": {
+   "name": "session_start",
+   "session": "S1796876100000",
+   "time": 1796876133000,
+   "first": true
+  },
+  "-Oe000230": {
+   "name": "game_start",
+   "session": "S1796876100000",
+   "time": 1796876156000
+  },
+  "-Oe000231": {
+   "name": "game_over",
+   "session": "S1796876100000",
+   "time": 1796876206000,
+   "score": 5
+  },
+  "-Oe000232": {
+   "name": "game_start",
+   "session": "S1796876100000",
+   "time": 1796876212000
+  },
+  "-Oe000233": {
+   "name": "game_over",
+   "session": "S1796876100000",
+   "time": 1796876268000,
+   "score": 88
+  },
+  "-Oe000234": {
+   "name": "game_start",
+   "session": "S1796876100000",
+   "time": 1796876303000
+  },
+  "-Oe000235": {
+   "name": "game_over",
+   "session": "S1796876100000",
+   "time": 1796876320000,
+   "score": 31
+  },
+  "-Oe000236": {
+   "name": "ad_show",
+   "session": "S1796876100000",
+   "time": 1796876351000,
+   "kind": "rewarded"
+  },
+  "-Oe000237": {
+   "name": "game_start",
+   "session": "S1796876100000",
+   "time": 1796876398000
+  }
+ },
+ "uid221uu3cad0": {
+  "-Oe000238": {
+   "name": "session_start",
+   "session": "S1796891580000",
+   "time": 1796891600000,
+   "first": true
+  }
+ },
+ "uid23jdt5jshj": {
+  "-Oe000239": {
+   "name": "session_start",
+   "session": "S1796884200000",
+   "time": 1796884255000,
+   "first": true
+  },
+  "-Oe000240": {
+   "name": "game_start",
+   "session": "S1796884200000",
+   "time": 1796884312000
+  },
+  "-Oe000241": {
+   "name": "game_over",
+   "session": "S1796884200000",
+   "time": 1796884355000,
+   "score": 23
+  },
+  "-Oe000242": {
+   "name": "game_start",
+   "session": "S1796884200000",
+   "time": 1796884409000
+  },
+  "-Oe000243": {
+   "name": "game_over",
+   "session": "S1796884200000",
+   "time": 1796884414000,
+   "score": 61
+  },
+  "-Oe000244": {
+   "name": "ad_show",
+   "session": "S1796884200000",
+   "time": 1796884466000,
+   "kind": "rewarded"
+  },
+  "-Oe000245": {
+   "name": "ad_reward",
+   "session": "S1796884200000",
+   "time": 1796884513000,
+   "reward": "double_score"
+  },
+  "-Oe000246": {
+   "name": "ad_show",
+   "session": "S1796884200000",
+   "time": 1796884553000,
+   "kind": "interstitial"
+  },
+  "-Oe000247": {
+   "name": "session_start",
+   "session": "S1797054660000",
+   "time": 1797054669000,
+   "first": false
+  },
+  "-Oe000248": {
+   "name": "game_start",
+   "session": "S1797054660000",
+   "time": 1797054724000
+  },
+  "-Oe000249": {
+   "name": "game_over",
+   "session": "S1797054660000",
+   "time": 1797054732000,
+   "score": 79
+  },
+  "-Oe000250": {
+   "name": "game_start",
+   "session": "S1797054660000",
+   "time": 1797054789000
+  },
+  "-Oe000251": {
+   "name": "game_over",
+   "session": "S1797054660000",
+   "time": 1797054828000,
+   "score": 12
+  },
+  "-Oe000252": {
+   "name": "ad_show",
+   "session": "S1797054660000",
+   "time": 1797054842000,
+   "kind": "rewarded"
+  },
+  "-Oe000253": {
+   "name": "ad_show",
+   "session": "S1797054660000",
+   "time": 1797054884000,
+   "kind": "interstitial"
+  },
+  "-Oe000254": {
+   "name": "session_start",
+   "session": "S1797245400000",
+   "time": 1797245447000,
+   "first": false
+  }
+ }
+}

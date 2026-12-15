@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>지표 보기 - DummyAnalytics</title>
+<style>
+  :root { --navy:#1B2A3D; --blue:#2FA8EF; --green:#7FBF2A; --sub:#6B7A8D; --line:#D7DFE8; --panel:#F1F5F9; --pblue:#E7F3FD; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "Malgun Gothic", "Apple SD Gothic Neo", Arial, sans-serif; color:var(--navy); background:#fff; font-size:14px; }
+  main { max-width: 1000px; margin: 0 auto; padding: 24px 16px 60px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 16px; margin: 34px 0 6px; padding-left: 10px; border-left: 4px solid var(--blue); }
+  p.note { color: var(--sub); margin: 4px 0 10px; font-size: 13px; }
+  .drop { border: 2px dashed var(--line); border-radius: 8px; padding: 22px; text-align: center; background: var(--panel); margin-top: 14px; }
+  .drop.over { border-color: var(--blue); background: var(--pblue); }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 12px; }
+  .tile { background: var(--panel); border-radius: 8px; padding: 12px 14px; }
+  .tile b { display:block; font-size: 24px; margin-top: 2px; }
+  .tile span { color: var(--sub); font-size: 12px; }
+  table { border-collapse: collapse; width: 100%; margin-top: 6px; }
+  th { background: var(--navy); color: #fff; text-align: left; font-weight: 600; padding: 7px 10px; font-size: 13px; }
+  td { border-bottom: 1px solid var(--line); padding: 6px 10px; vertical-align: middle; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .bar { height: 14px; background: var(--blue); border-radius: 3px; min-width: 2px; }
+  .barcell { width: 42%; }
+  input[type=text] { width: 100%; padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; font: inherit; }
+  .hidden { display: none; }
+  .wrap { overflow-x: auto; }
+  code { background: var(--panel); padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>지표 보기</h1>
+  <p class="note">Firebase 콘솔의 데이터 탭에서 <code>events</code> 를 JSON 으로 내보낸 파일을 넣으면 지표를 계산합니다. 파일은 어디에도 전송되지 않고 이 브라우저 안에서만 계산됩니다.</p>
+  <div class="drop" id="drop">
+    <input type="file" id="file" accept=".json,application/json">
+    <p class="note" style="margin:8px 0 0">파일을 고르거나 이 칸에 끌어다 놓기</p>
+  </div>
+  <p class="note" id="msg"></p>
+
+  <div id="out" class="hidden">
+    <h2>요약</h2>
+    <div class="tiles" id="tiles"></div>
+
+    <h2>일별</h2>
+    <p class="note">접속한 사용자 수 (DAU), 세션 수, 게임을 시작한 횟수. 날짜는 이 컴퓨터의 시간대 기준.</p>
+    <div class="wrap"><table id="daily"></table></div>
+
+    <h2>퍼널</h2>
+    <p class="note">각 단계를 한 번이라도 한 사용자 수. 순서는 따지지 않음. 단계는 쉼표로 구분하고, <code>이름:키=값</code> 으로 매개변수를 지정할 수 있음.</p>
+    <input type="text" id="steps" value="session_start, game_start, game_over, ad_show, purchase:state=Success">
+    <div class="wrap"><table id="funnel"></table></div>
+
+    <h2>이벤트별</h2>
+    <div class="wrap"><table id="events"></table></div>
+
+    <h2>광고</h2>
+    <p class="note"><code>ad_show</code> 의 kind 별 횟수와 <code>ad_reward</code> 횟수.</p>
+    <div class="wrap"><table id="ads"></table></div>
+
+    <h2>결제와 재화</h2>
+    <p class="note"><code>purchase</code> 의 상품과 결과별 횟수, <code>coin_spend</code> 의 사용처별 합계.</p>
+    <div class="wrap"><table id="pay"></table></div>
+    <div class="wrap"><table id="spend" style="margin-top:14px"></table></div>
+  </div>
+</main>
+<script>
+let rows = [];
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pct = (a, b) => b ? Math.round(a / b * 1000) / 10 + '%' : '-';
+const uniq = (list, f) => new Set(list.map(f)).size;
+function day(ms) { const d = new Date(ms); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function table(id, head, body, numFrom) {
+  const th = head.map((h, i) => '<th' + (i >= numFrom ? ' class="num"' : '') + '>' + esc(h) + '</th>').join('');
+  const tr = body.map(r => '<tr>' + r.map((c, i) => (c && c.html !== undefined) ? '<td class="barcell">' + c.html + '</td>' : '<td' + (i >= numFrom ? ' class="num"' : '') + '>' + esc(c) + '</td>').join('') + '</tr>').join('');
+  $(id).innerHTML = '<tr>' + th + '</tr>' + (tr || '<tr><td colspan="' + head.length + '">해당하는 이벤트가 없음</td></tr>');
+}
+const bar = (v, max) => ({ html: '<div class="bar" style="width:' + (max ? Math.max(v / max * 100, 0.5) : 0) + '%"></div>' });
+
+function load(text) {
+  let data;
+  try { data = JSON.parse(text); } catch (e) { $('msg').textContent = 'JSON 파일이 아님: ' + e.message; return; }
+  if (data && data.events && typeof data.events === 'object') data = data.events;      // 데이터베이스 전체를 내보낸 경우
+  rows = [];
+  for (const uid in data) {
+    const list = data[uid];
+    if (!list || typeof list !== 'object') continue;
+    for (const id in list) {
+      const e = list[id];
+      if (e && typeof e === 'object' && e.name && typeof e.time === 'number') rows.push(Object.assign({ uid: uid }, e));
+    }
+  }
+  if (!rows.length) { $('msg').textContent = '이벤트를 찾지 못함. events 노드를 내보낸 파일인지 확인'; $('out').classList.add('hidden'); return; }
+  rows.sort((a, b) => a.time - b.time);
+  $('msg').textContent = '이벤트 ' + rows.length + '건을 읽음. 기간 ' + day(rows[0].time) + ' ~ ' + day(rows[rows.length - 1].time);
+  $('out').classList.remove('hidden');
+  render();
+}
+
+function render() {
+  const users = uniq(rows, r => r.uid), sessions = uniq(rows, r => r.uid + '/' + r.session);
+  const plays = rows.filter(r => r.name === 'game_start').length;
+  const daysByUser = {};
+  rows.forEach(r => { (daysByUser[r.uid] = daysByUser[r.uid] || new Set()).add(day(r.time)); });
+  const back = Object.values(daysByUser).filter(s => s.size >= 2).length;
+  const buyers = uniq(rows.filter(r => r.name === 'purchase' && r.state === 'Success'), r => r.uid);
+  const tiles = [['사용자', users], ['세션', sessions], ['이벤트', rows.length], ['게임 시작', plays],
+    ['사용자당 플레이', users ? Math.round(plays / users * 10) / 10 : 0], ['재방문 사용자 (2일 이상)', back + '명 · ' + pct(back, users)], ['구매한 사용자', buyers + '명 · ' + pct(buyers, users)]];
+  $('tiles').innerHTML = tiles.map(t => '<div class="tile"><span>' + esc(t[0]) + '</span><b>' + esc(t[1]) + '</b></div>').join('');
+
+  const days = {};
+  rows.forEach(r => { const d = day(r.time); (days[d] = days[d] || []).push(r); });
+  const dkeys = Object.keys(days).sort(), maxDau = Math.max(...dkeys.map(d => uniq(days[d], r => r.uid)));
+  table('daily', ['날짜', '사용자 (DAU)', '', '세션', '게임 시작'], dkeys.map(d => {
+    const dau = uniq(days[d], r => r.uid);
+    return [d, dau, bar(dau, maxDau), uniq(days[d], r => r.uid + '/' + r.session), days[d].filter(r => r.name === 'game_start').length];
+  }), 1);
+
+  const steps = $('steps').value.split(',').map(s => s.trim()).filter(Boolean);
+  let first = 0, prev = 0;
+  const frows = steps.map((s, i) => {
+    const [name, cond] = s.split(':'); let match = r => r.name === name;
+    if (cond && cond.includes('=')) { const [k, v] = cond.split('='); match = r => r.name === name && String(r[k.trim()]) === v.trim(); }
+    const n = uniq(rows.filter(match), r => r.uid);
+    if (i === 0) first = n;
+    const row = [s, n, bar(n, first), pct(n, first), i === 0 ? '-' : pct(n, prev)];
+    prev = n; return row;
+  });
+  table('funnel', ['단계', '사용자', '', '첫 단계 대비', '앞 단계 대비'], frows, 1);
+
+  const byName = {};
+  rows.forEach(r => { (byName[r.name] = byName[r.name] || []).push(r); });
+  table('events', ['이벤트', '횟수', '사용자', '사용자당 횟수'], Object.keys(byName).sort((a, b) => byName[b].length - byName[a].length).map(n => {
+    const u = uniq(byName[n], r => r.uid); return [n, byName[n].length, u, Math.round(byName[n].length / u * 10) / 10];
+  }), 1);
+
+  const shows = rows.filter(r => r.name === 'ad_show'), kinds = {};
+  shows.forEach(r => { const k = r.kind || '(kind 없음)'; (kinds[k] = kinds[k] || []).push(r); });
+  const rewards = rows.filter(r => r.name === 'ad_reward').length, rewarded = (kinds.rewarded || []).length;
+  const arows = Object.keys(kinds).sort().map(k => ['ad_show · ' + k, kinds[k].length, uniq(kinds[k], r => r.uid), users ? Math.round(kinds[k].length / users * 10) / 10 : 0]);
+  if (rewards || rewarded) arows.push(['ad_reward (보상까지 본 횟수) · 완료율 ' + pct(rewards, rewarded), rewards, uniq(rows.filter(r => r.name === 'ad_reward'), r => r.uid), users ? Math.round(rewards / users * 10) / 10 : 0]);
+  table('ads', ['항목', '횟수', '사용자', '전체 사용자당 횟수'], arows, 1);
+
+  const pays = {};
+  rows.filter(r => r.name === 'purchase').forEach(r => { const k = (r.product || '(product 없음)') + ' · ' + (r.state || '(state 없음)'); (pays[k] = pays[k] || []).push(r); });
+  table('pay', ['상품 · 결과', '횟수', '사용자'], Object.keys(pays).sort().map(k => [k, pays[k].length, uniq(pays[k], r => r.uid)]), 1);
+  const sp = {};
+  rows.filter(r => r.name === 'coin_spend').forEach(r => { const k = r.where || '(where 없음)'; sp[k] = sp[k] || { n: 0, sum: 0, u: new Set() }; sp[k].n++; sp[k].sum += Number(r.amount) || 0; sp[k].u.add(r.uid); });
+  table('spend', ['코인 사용처', '횟수', '쓴 코인 합계', '사용자'], Object.keys(sp).sort().map(k => [k, sp[k].n, sp[k].sum, sp[k].u.size]), 1);
+}
+
+$('file').addEventListener('change', e => { const f = e.target.files[0]; if (f) f.text().then(load); });
+$('steps').addEventListener('input', () => { if (rows.length) render(); });
+const drop = $('drop');
+drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) f.text().then(load); });
+</script>
+</body>
+</html>

@@ -454,6 +454,30 @@ public class BugsBugsGame : MonoBehaviour
         }
         DummyIAP.OnChanged = OnIapChanged;                                   // 코인·보유 상품이 바뀌면 (대기 결제가 나중에 끝날 때 포함) 화면 갱신
         StartIapInit();
+
+        // 14강 데이터 추적 : DummyAnalytics (배포된 모듈). 이 게임은 Menu 씬을 안 거치므로 DummyIAP 처럼 여기서 따로 오브젝트를 만듦 (씬이 바뀌어도 유지됨)
+        if (FindAnyObjectByType<DummyAnalytics>() == null)
+            new GameObject("DummyAnalytics").AddComponent<DummyAnalytics>().dbUrl = ScoreSaver.Instance != null ? ScoreSaver.Instance.dbUrl : "";
+        DummyAnalytics.Init(AuthManager.Uid, AuthManager.IdToken);           // 로그인 뒤 한 번. session_start 자동 기록. 같은 손님이 로그아웃 없이 다시 오면 세션을 이어 감
+    }
+
+    // ---- 14강 데이터 추적 : 기록하는 이벤트 (이름은 소문자·밑줄, 차이는 매개변수로)
+    //   session_start (모듈 자동, first)          몇 명이 들어오는가
+    //   game_start  map                           판을 시작하는가, 어느 맵에서
+    //   game_over   score, level                  어디까지 가고 몇 점인가 (한 판에 한 번, 이어하기까지 끝난 뒤)
+    //   ad_show     kind = interstitial|rewarded  광고가 얼마나 뜨는가
+    //   ad_reward   reward = continue             보상형 광고를 끝까지 보는가
+    //   shop_open                                 상점까지 오는가 (구매 퍼널)
+    //   purchase    product, state                무엇을 사고 얼마나 취소·실패하는가
+    //   coin_spend  amount, where = continue      코인을 어디에 쓰는가
+    bool overLogged; // 이번 판의 game_over 를 이미 기록했는가
+
+    // 판이 정말 끝났을 때 한 번만: 결과 화면을 떠날 때 (RETRY / HOME) 또는 이어하기를 쓰고 다시 죽었을 때
+    void LogGameOver()
+    {
+        if (overLogged) return;
+        overLogged = true;
+        DummyAnalytics.Log("game_over", "score", score, "level", level + 1);
     }
 
     float iapInitTime;  // 마지막으로 초기화를 시작한 시각 (오래 걸리면 실패로 보고 다시 시도)
@@ -968,6 +992,8 @@ public class BugsBugsGame : MonoBehaviour
         ResetPlayer();
         elapsed = 0f;
         score = 0;
+        overLogged = false;
+        DummyAnalytics.Log("game_start", "map", SelectedMap().id); // 14강: 판 시작, 어느 맵에서
         bonusScore = 0;
         level = 0;
         chargerTimer = 0f;
@@ -1040,6 +1066,7 @@ public class BugsBugsGame : MonoBehaviour
         newBestText.gameObject.SetActive(isNewBest);
         resultScoreLabel.gameObject.SetActive(!isNewBest);
         if (isNewBest) sound.Play(BugsSound.Sfx.NewBest);
+        if (continuedThisRun) LogGameOver(); // 14강: 이어하기를 쓰고 다시 죽으면 이번 판은 끝
         RefreshContinueButton();
     }
 
@@ -1057,14 +1084,15 @@ public class BugsBugsGame : MonoBehaviour
         {
             lastAdTime = Time.realtimeSinceStartup;
             if (AdStats.Instance != null) AdStats.Instance.Count("interstitial");
+            DummyAnalytics.Log("ad_show", "kind", "interstitial"); // 14강
             Debug.Log("interstitial ad (play " + playCount + ")");
             DummyAds.Instance.ShowInterstitial(() => { pauseBlockUntil = Time.unscaledTime + 0.5f; next(); });   // 닫히면 next (+ 닫는 클릭이 일시정지로 새지 않게)
         }
         else next();
     }
 
-    void Retry() { if (!coinSpending) AfterGameOver(StartGame); }      // 코인을 깎는 중엔 막음 (코인만 나가고 이어하기를 못 받는 일 방지)
-    void ResultHome() { if (!coinSpending) AfterGameOver(GoTitle); }
+    void Retry() { if (!coinSpending) { LogGameOver(); AfterGameOver(StartGame); } }      // 코인을 깎는 중엔 막음 (코인만 나가고 이어하기를 못 받는 일 방지)
+    void ResultHome() { if (!coinSpending) { LogGameOver(); AfterGameOver(GoTitle); } }
 
     // 보상형 광고 (2.8) : 결과 화면의 CONTINUE 버튼. 한 판에 한 번, 하루 continuePerDay 번, 광고가 준비됐을 때만 보임
     int ContinueLeftToday()
@@ -1127,6 +1155,7 @@ public class BugsBugsGame : MonoBehaviour
             if (!ok || state != State.Result || continuedThisRun) { RefreshContinueButton(); return; } // 코인 부족, 저장 실패 → 아무 일 없음
             continuedThisRun = true;   // 한 판에 한 번 (광고 이어하기와 합쳐서)
             Debug.Log("coin continue (-" + CoinContinueCost + ", left " + DummyIAP.Coins + ")");
+            DummyAnalytics.Log("coin_spend", "amount", CoinContinueCost, "where", "continue"); // 14강: 코인을 어디에 쓰는가
             Revive();
         });
     }
@@ -1135,6 +1164,7 @@ public class BugsBugsGame : MonoBehaviour
     {
         if (state != State.Result || DummyAds.Instance == null) return;
         rewardGiven = false;
+        DummyAnalytics.Log("ad_show", "kind", "rewarded"); // 14강
         DummyAds.Instance.ShowRewarded(earned => { pauseBlockUntil = Time.unscaledTime + 0.5f; OnRewardClosed(earned); });
     }
 
@@ -1146,6 +1176,7 @@ public class BugsBugsGame : MonoBehaviour
         continuedThisRun = true;
         UseContinueToday();
         if (AdStats.Instance != null) AdStats.Instance.Count("rewarded");
+        DummyAnalytics.Log("ad_reward", "reward", "continue"); // 14강: 끝까지 보고 보상(이어하기)을 받음
         Debug.Log("rewarded: continue (" + ContinueLeftToday() + " left today)");
         Revive();
     }
@@ -2902,6 +2933,7 @@ public class BugsBugsGame : MonoBehaviour
     // 결제 창·지급·서버 기록·복원은 DummyIAP 가 맡고, 게임은 이름·가격 표시, 구매 요청, 결과 처리, 산 것 적용만 함 (13강 2.17)
     void ShowShop()
     {
+        DummyAnalytics.Log("shop_open"); // 14강: 상점까지 오는가 (구매 퍼널)
         foreach (var r in shopRows)
             if (r.map != null && r.thumb.texture == null) r.thumb.texture = GroundSprite(r.map).texture; // 처음 열 때 맵 그림을 그림
         shopStatusText.text = "";
@@ -2948,6 +2980,7 @@ public class BugsBugsGame : MonoBehaviour
     // 결제가 끝나면 모듈이 부름. 지급과 서버 기록은 모듈이 이미 끝냄 → 게임은 결과마다 다르게 보여 주고, 산 것을 적용
     void OnPurchaseResult(ShopRow r, PurchaseResult result)
     {
+        DummyAnalytics.Log("purchase", "product", result.productId, "state", result.state.ToString()); // 14강: 성공만이 아니라 취소·실패·대기도 기록
         switch (result.state)
         {
             case PurchaseState.Success:

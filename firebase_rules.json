@@ -29,6 +29,15 @@
           ".validate": "newData.hasChildren(['product', 'time'])"
         }
       }
+    },
+    "events": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$event": {
+          ".write": "auth != null && auth.uid === $uid && !data.exists()",
+          ".validate": "newData.hasChildren(['name', 'time'])"
+        }
+      }
     }
   }
 }

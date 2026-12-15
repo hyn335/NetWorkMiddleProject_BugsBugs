@@ -130,6 +130,16 @@
 - 2026-12-07 사용자 피드백 반영: LV7~8 이 너무 빠름 → `maxFallSpeed` 6 → 5, `minSpawnInterval` 0.3 → 0.36 (Game 씬 값도 같이). 꿀벌이 빠름 → `beeSpeed` 1.1 → 0.85, `beeFollow` 0 = 무당벌레를 안 따라가고 나온 자리에서 일직선으로 올라감
 - 랜딩페이지·노션을 새 게임 기준으로 고침 (2026-12-07, 51422d1): 특징 "열 단계의 벌레 떼" + 아이템 5종, 한 판의 흐름 = 0~260초 막대 (장면 30초 쇠똥구리 / 100초 날벌레·방패 / 200초 BUG STORM), FAQ "약 200초 BUG STORM, 약 250초 마지막", 로드맵 지금에 "벌레 10단계·아이템 5종", 노션 사건 표 10단계. **배포된 workers.dev 빌드는 아직 예전 5단계** → 빌드·push 해야 페이지와 맞음. 특징 3 그림(bugs.jpg)엔 쇠똥구리·개미·꿀벌이 아직 없음
 
+## 14강 — 데이터 추적 (DummyAnalytics, 2026-12-15)
+- 수업 배포 모듈 `Assets/BugsBugs/Scripts/DummyAnalytics/DummyAnalytics.cs` 는 받은 그대로 (같은 폴더에 firebase_rules.txt, 사용 설명서.txt). `analytics/지표 보기.html` + `sample_events.json` = 수업 지표 도구 (브라우저 안에서만 계산, 전송 없음)
+- 이 게임은 Menu 씬을 안 거치므로 **BugsBugsGame.Start 가 "DummyAnalytics" 오브젝트를 따로 만들고** (DummyIAP 와 같은 방식, dbUrl = ScoreSaver 주소) `DummyAnalytics.Init(AuthManager.Uid, AuthManager.IdToken)` 호출 → session_start 자동
+- 기록하는 이벤트 (질문 → 이벤트): session_start(first, 자동) / `game_start` map / `game_over` score, level / `ad_show` kind=interstitial·rewarded / `ad_reward` reward=continue / `shop_open` / `purchase` product, state (Success·Cancelled·Failed·Pending·AlreadyOwned 전부) / `coin_spend` amount=30, where=continue
+- game_over 는 **한 판에 한 번, 판이 정말 끝났을 때** (`LogGameOver`, `overLogged`): 결과 화면에서 RETRY·HOME 을 누를 때, 또는 이어하기를 쓰고 다시 죽었을 때. 이어하기 전 첫 죽음엔 기록 안 함 (이어하면 같은 판). 일시정지 → HOME 으로 그만두면 game_over 없음 → game_start 와의 차이 = 중간에 그만둔 판. 결과 화면에서 탭을 닫으면 빠짐 (웹 한계)
+- `firebase_rules.json` 에 `events` 블록 추가 (본인 것만 읽기, 추가만, name·time 필수) — **사용자가 콘솔 규칙 탭에 통째로 붙여 넣고 게시해야 저장됨** (안 하면 Console 에 "저장 거절 (401)")
+- 개인정보 처리방침에 "플레이 기록" 줄 추가
+- 15강 최종 발표: PDF 7장 (표지·QR / 게임 소개·조작 / 로그인과 저장 / 광고 위치와 이유 / 결제 상품과 쓰는 곳 / **지표 보기 화면 + 수집하고 싶은 지표·개선 방향** / 12강 피드백 반영) + workers.dev 주소, 마감 15강 수업 전
+- (선택) 자기만의 지표 페이지 — 수업 지표 보기.html 을 고쳐 BugsBugs 용 (레벨별 game_over 분포, 맵별 플레이, 이어하기 방법 비율 등)
+
 ## 지금까지 한 것 (2026-12-03 기준)
 - 마지막 커밋은 이 메모를 고친 커밋 (그 전 `f9e4124` 상점 복원 버튼 제거). **push 는 사용자가 Fork 로** — 집에서 이어 하려면 학교에서 push 했는지 먼저 확인
 - 10강(로그인·점수 저장), 11강(광고), 랭킹·닉네임, 13강 결제(DummyIAP, 코인, 코인 이어하기, 대기 결제) 코드 완료
