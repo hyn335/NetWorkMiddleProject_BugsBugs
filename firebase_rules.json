@@ -37,6 +37,7 @@
         "leaves": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000" },
         "rev": { ".validate": "newData.isNumber() && newData.val() >= 0" },
         "up_flower": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5" },
+        "up_shot": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5" },
         "up_roll": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5" },
         "up_speed": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5" },
         "up_bee": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5" },

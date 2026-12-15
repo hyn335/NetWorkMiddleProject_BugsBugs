@@ -65,7 +65,7 @@ public partial class BugsBugsGame
 
     // ------------------------------------------------------------ 진행 정보 (잎사귀 + 강화 단계)
     [System.Serializable]
-    class ProgressData { public int leaves, up_flower, up_roll, up_speed, up_bee, rev; }
+    class ProgressData { public int leaves, up_flower, up_shot, up_roll, up_speed, up_bee, rev; } // up_flower = 분홍 꽃, up_shot = 보라 꽃
     ProgressData prog = new ProgressData();
     string ProgKey { get { return "BugsBugs_Prog_" + AuthManager.Uid; } }
     string ProgUrl { get { return (ScoreSaver.Instance != null ? ScoreSaver.Instance.dbUrl : "").TrimEnd('/') + "/progress/" + AuthManager.Uid + ".json?auth=" + AuthManager.IdToken; } }
@@ -115,15 +115,15 @@ public partial class BugsBugsGame
     // ------------------------------------------------------------ 강화
     static readonly int[] UpgradeCost = { 20, 40, 70, 110, 160 };   // 1→2 ... 5단계까지 (한 아이템 400장)
     const int MaxUpgrade = 5;
-    static readonly string[] SkillKeys = { "flower", "roll", "speed", "bee" };
+    static readonly string[] SkillKeys = { "flower", "shot", "roll", "speed", "bee" }; // 꽃 두 종류는 따로 강화
 
     int SkillLv(string key)
     {
-        switch (key) { case "flower": return prog.up_flower; case "roll": return prog.up_roll; case "speed": return prog.up_speed; default: return prog.up_bee; }
+        switch (key) { case "flower": return prog.up_flower; case "shot": return prog.up_shot; case "roll": return prog.up_roll; case "speed": return prog.up_speed; default: return prog.up_bee; }
     }
     void SetSkillLv(string key, int v)
     {
-        switch (key) { case "flower": prog.up_flower = v; break; case "roll": prog.up_roll = v; break; case "speed": prog.up_speed = v; break; default: prog.up_bee = v; break; }
+        switch (key) { case "flower": prog.up_flower = v; break; case "shot": prog.up_shot = v; break; case "roll": prog.up_roll = v; break; case "speed": prog.up_speed = v; break; default: prog.up_bee = v; break; }
     }
 
     // 강화가 반영된 아이템 값 (아이템을 먹을 때 씀)
@@ -133,14 +133,14 @@ public partial class BugsBugsGame
     float SpeedDur(int lv) { return speedDuration + 0.8f * lv; }
     float BeeSpeedAt(int lv) { return beeSpeed * (1f - 0.08f * lv); }   // 꿀벌은 강화할수록 천천히 = 화면에 오래 남음
     float OrbitDurNow() { return OrbitDur(prog.up_flower); }
-    float ShotDurNow() { return ShotDur(prog.up_flower); }
+    float ShotDurNow() { return ShotDur(prog.up_shot); }
     float RollDurNow() { return RollDur(prog.up_roll); }
     float SpeedDurNow() { return SpeedDur(prog.up_speed); }
     float BeeSpeedNow() { return BeeSpeedAt(prog.up_bee); }
 
     string SkillName(string key)
     {
-        switch (key) { case "flower": return "꽃 두 송이"; case "roll": return "콩벌레"; case "speed": return "민들레 씨앗"; default: return "꿀벌 친구"; }
+        switch (key) { case "flower": return "분홍 꽃"; case "shot": return "보라 꽃"; case "roll": return "콩벌레"; case "speed": return "민들레 씨앗"; default: return "꿀벌 친구"; }
     }
     // 지금 값 → 다음 값
     string SkillEffect(string key, int lv)
@@ -149,7 +149,8 @@ public partial class BugsBugsGame
         string a, b;
         switch (key)
         {
-            case "flower": a = OrbitDur(lv).ToString("0.#") + "초"; b = max ? "" : OrbitDur(lv + 1).ToString("0.#") + "초"; return "분홍·보라 꽃 " + a + (max ? "" : " → " + b);
+            case "flower": a = OrbitDur(lv).ToString("0.#") + "초"; b = max ? "" : OrbitDur(lv + 1).ToString("0.#") + "초"; return "도는 꽃잎 " + a + (max ? "" : " → " + b);
+            case "shot": a = ShotDur(lv).ToString("0.#") + "초"; b = max ? "" : ShotDur(lv + 1).ToString("0.#") + "초"; return "날아가는 꽃잎 " + a + (max ? "" : " → " + b);
             case "roll": a = RollDur(lv).ToString("0.#") + "초"; b = max ? "" : RollDur(lv + 1).ToString("0.#") + "초"; return "굴러다니는 시간 " + a + (max ? "" : " → " + b);
             case "speed": a = SpeedDur(lv).ToString("0.#") + "초"; b = max ? "" : SpeedDur(lv + 1).ToString("0.#") + "초"; return "빨라지는 시간 " + a + (max ? "" : " → " + b);
             default: a = Mathf.RoundToInt((1f - 0.08f * lv) * 100f) + "%"; b = max ? "" : Mathf.RoundToInt((1f - 0.08f * (lv + 1)) * 100f) + "%"; return "날아가는 빠르기 " + a + (max ? "" : " → " + b);
@@ -157,7 +158,7 @@ public partial class BugsBugsGame
     }
     Sprite SkillIcon(string key)
     {
-        switch (key) { case "flower": return itemOrbitSprite; case "roll": return pillbugSprite; case "speed": return dandelionSprite; default: return beeFrames[0]; }
+        switch (key) { case "flower": return itemOrbitSprite; case "shot": return itemShotSprite; case "roll": return pillbugSprite; case "speed": return dandelionSprite; default: return beeFrames[0]; }
     }
 
     bool CanUpgradeAny()
@@ -400,7 +401,7 @@ public partial class BugsBugsGame
         bg.color = new Color(0.05f, 0.12f, 0.04f, 0.6f);
 
         var card = NewRect("LeafCard", panel);
-        Place(card, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 0), new Vector2(430, 640));
+        Place(card, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 0), new Vector2(430, 700)); // 강화 5줄
         card.gameObject.AddComponent<Image>().sprite = leafSprite;
 
         var title = MakeText(card, "강화", 42, AccentYellow, TextAnchor.MiddleCenter);
@@ -411,10 +412,10 @@ public partial class BugsBugsGame
         Place(upgradeLeafText.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(0, -140), new Vector2(380, 28));
         AddOutline(upgradeLeafText, DeepGreen, 1.5f);
 
-        for (int i = 0; i < SkillKeys.Length; i++) UpgradeRowUI(card, -200f - i * 78f, SkillKeys[i]);
+        for (int i = 0; i < SkillKeys.Length; i++) UpgradeRowUI(card, -195f - i * 72f, SkillKeys[i]);
 
         upgradeStatusText = MakeText(card, "", 20, Cream, TextAnchor.MiddleCenter);
-        Place(upgradeStatusText.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(0, -500), new Vector2(380, 28));
+        Place(upgradeStatusText.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(0, -550), new Vector2(380, 28));
         AddOutline(upgradeStatusText, DeepGreen, 1.5f);
 
         Image unused;
