@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BugsBugs — 피하고, 버티고, 쾅!</title>
-<meta name="description" content="떨어지는 벌레를 피해 숲 바닥에서 오래 버티는 모바일 웹 아케이드. 설치 없이 바로 한 판.">
+<meta name="description" content="떨어지는 벌레를 피해 숲 바닥에서 오래 버티는 모바일 웹 피하기 아케이드. 설치 없이 바로 한 판.">
 <meta name="theme-color" content="#1F3518">
 <!-- 카카오톡·메신저에 링크를 붙였을 때 보이는 미리보기 -->
 <meta property="og:type" content="website">
 <meta property="og:title" content="BugsBugs — 피하고, 버티고, 쾅!">
-<meta property="og:description" content="떨어지는 벌레를 피해 숲 바닥에서 오래 버티는 모바일 웹 아케이드. 설치 없이 바로 한 판.">
+<meta property="og:description" content="떨어지는 벌레를 피해 숲 바닥에서 오래 버티는 모바일 웹 피하기 아케이드. 설치 없이 바로 한 판.">
 <meta property="og:image" content="https://hyn335.github.io/NetWorkMiddleProject_BugsBugs/images/cover.jpg">
 <meta property="og:url" content="https://hyn335.github.io/NetWorkMiddleProject_BugsBugs/">
 <link rel="icon" href="images/icon.png">
@@ -18,298 +18,774 @@
   /* 제목 글꼴: 주아 (Google Fonts, SIL Open Font License 1.1) — 게임 화면과 같은 글꼴 */
   @font-face { font-family: "Jua"; src: url("fonts/Jua-Regular.ttf") format("truetype"); font-display: swap; }
 
-  /* 기획노트 시각 규칙의 값만 쓴다. 노랑은 버튼, "쾅!", 지금 섹션 점에만 */
   :root {
     --bg: #1F3518;        /* 짙은 숲 초록 */
+    --bg2: #26401D;       /* 조금 밝은 숲 (번갈아 쓰는 섹션 바탕) */
     --text: #FFF6DC;      /* 크림 */
     --muted: #C9D8B4;     /* 흐린 글자 */
     --line: #D0955C;      /* 나무 갈색: 선 */
-    --main: #7FB658;      /* 숲 초록: 시간 표시 */
-    --accent: #FFD54A;    /* 무당벌레 노랑 */
+    --main: #7FB658;      /* 숲 초록 */
+    --accent: #FFD54A;    /* 무당벌레 노랑: 버튼, 쾅!, 지금 위치 */
     --stroke: #5A3A1E;    /* 게임 글자의 갈색 외곽선 */
+    --pink: #FF7EB6;
     --title: "Jua", "Malgun Gothic", sans-serif;
     --body: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
-    --s14: 14px; --s17: 17px; --s28: 28px; --s56: 56px; --s120: 120px;
+    --r: 18px;            /* 그림 모서리 (피드백: 경계선을 곡선으로) */
     --max: 1120px;
+    --pop: cubic-bezier(.34, 1.56, .64, 1);   /* 게임 아이템 등장과 같은 톡 튀는 곡선 */
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html { scroll-snap-type: y proximity; scroll-behavior: smooth; }
-  body { background: var(--bg); color: var(--text); font-family: var(--body); font-size: var(--s17); line-height: 1.7; word-break: keep-all; -webkit-font-smoothing: antialiased; }
+  html { scroll-behavior: smooth; }
+  body { background: var(--bg); color: var(--text); font-family: var(--body); font-size: 17px; line-height: 1.7; word-break: keep-all; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
   a { color: inherit; }
-  a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+  a:focus-visible, summary:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
   img { display: block; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 
-  section { min-height: 100vh; scroll-snap-align: start; padding: 112px 40px 136px; display: flex; flex-direction: column; justify-content: center; }
+  section { position: relative; min-height: 100vh; padding: 120px 40px 140px; display: flex; flex-direction: column; justify-content: center; scroll-margin-top: 0; }
+  section.alt { background: var(--bg2); }
   .wrap { width: 100%; max-width: var(--max); margin: 0 auto; }
   h1, h2, h3 { font-family: var(--title); font-weight: 400; line-height: 1.2; }
-  h2 { font-size: var(--s56); margin-bottom: 48px; }
-  h3 { font-size: var(--s28); margin-bottom: 8px; }
+  h2 { font-size: 56px; margin-bottom: 16px; -webkit-text-stroke: 5px var(--stroke); paint-order: stroke fill; }
+  h3 { font-size: 28px; margin-bottom: 8px; }
+  .kicker { font-family: var(--title); color: var(--main); font-size: 17px; letter-spacing: .04em; margin-bottom: 8px; }
+  .lead { color: var(--muted); max-width: 640px; margin-bottom: 48px; }
   .muted { color: var(--muted); }
-  .outlined { -webkit-text-stroke: 5px var(--stroke); paint-order: stroke fill; }
+  .btn { display: inline-flex; align-items: center; gap: 10px; padding: 16px 40px; border-radius: 999px; background: var(--accent); color: var(--bg); font-family: var(--title); font-size: 26px; line-height: 1.2; text-decoration: none; transition: transform .25s var(--pop); }
+  .btn:hover { transform: translateY(-3px) scale(1.04); }
+  .btn:active { transform: scale(.94); }
+  .btn.ghost { background: transparent; color: var(--text); border: 2px solid var(--line); font-size: 20px; padding: 12px 28px; }
 
-  /* 1 첫 화면: 왼쪽 이름·대표 문구·한 줄 정의, 오른쪽 커버 (글자가 주인공을 가리지 않게) */
-  .first { padding: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); }
-  .first .name { display: flex; flex-direction: column; justify-content: center; padding: 64px 48px 136px 7vw; }
-  .first h1 { font-size: var(--s120); -webkit-text-stroke: 7px var(--stroke); paint-order: stroke fill; }
-  .first .slogan { font-family: var(--title); font-size: var(--s56); line-height: 1.2; margin-top: 8px; -webkit-text-stroke: 5px var(--stroke); paint-order: stroke fill; }
-  .first .slogan b { font-weight: 400; color: var(--accent); }
-  .first .def { margin-top: 32px; max-width: 420px; color: var(--muted); }
-  .first .scroll { margin-top: 48px; font-size: var(--s14); color: var(--muted); }
-  .first .scroll::after { content: " ↓"; }
-  .first img { width: 100%; height: 100vh; object-fit: cover; }
+  /* 게임 그림 (스프라이트 시트) : 가로로 이어 붙인 장면을 JS 가 넘김 */
+  .spr { background-repeat: no-repeat; background-size: auto 100%; image-rendering: auto; }
 
-  /* 2 소개 */
-  .intro { display: grid; grid-template-columns: 440px minmax(0, 1fr); gap: 72px; align-items: center; }
-  .intro img { width: 440px; height: 440px; object-fit: cover; }
-  .intro p { font-size: 20px; line-height: 1.8; }
-  .tags { margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: var(--s14); }
-  .tags span { margin-right: 24px; }
+  /* ── 위쪽 덩굴 진행 막대 : 무당벌레가 기어감 ── */
+  .vine { position: fixed; left: 0; right: 0; top: 0; height: 26px; z-index: 30; pointer-events: none; }
+  .vine::before { content: ""; position: absolute; left: 0; right: 0; top: 12px; height: 2px; background: repeating-linear-gradient(90deg, var(--main) 0 14px, transparent 14px 20px); opacity: .55; }
+  .vine .done { position: absolute; left: 0; top: 11px; height: 4px; width: 0; background: var(--main); border-radius: 4px; }
+  .vine .bug { position: absolute; top: 0; width: 26px; height: 26px; margin-left: -13px; transform: rotate(90deg); }
 
-  /* 3 특징: 카드 대신 가는 선으로 나눈 세 칸 (벌레 다리·거미줄처럼 가늘게) */
-  .cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0 -32px; }
-  .cols > div { padding: 0 32px; border-left: 1px solid var(--line); }
-  .cols > div:first-child { border-left: 0; }
-  .cols img { width: 100%; aspect-ratio: 1; object-fit: cover; margin-bottom: 24px; }
-  .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--line); font-size: var(--s14); color: var(--muted); }
-  .facts b { display: block; color: var(--text); font-size: var(--s17); }
+  /* ── 1 첫 화면 ── */
+  .first { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); align-items: center; gap: 48px; max-width: 1200px; margin: 0 auto; width: 100%; }
+  .leaves { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+  .leaves i { position: absolute; top: -60px; width: 34px; height: 34px; background: url(images/sprites/leaf.png) center / contain no-repeat; opacity: .55; animation: fall linear infinite; }
+  @keyframes fall { to { transform: translate(var(--dx), 115vh) rotate(var(--rot)); } }
+  .first h1 { font-size: 124px; line-height: 1; white-space: nowrap; }
+  .first h1 span { display: inline-block; -webkit-text-stroke: 8px var(--stroke); paint-order: stroke fill; color: var(--accent); }
+  .first h1 span:nth-child(n+5) { color: var(--text); }
+  .js .first h1 span { opacity: 0; animation: drop .75s var(--pop) forwards; animation-delay: calc(var(--i) * 70ms + 150ms); }
+  @keyframes drop {
+    0%   { opacity: 0; transform: translateY(-160px); }
+    55%  { opacity: 1; transform: translateY(0) scale(1.18, .78); }
+    75%  { transform: translateY(-14px) scale(.94, 1.06); }
+    100% { opacity: 1; transform: none; }
+  }
+  .slogan { position: relative; font-family: var(--title); font-size: 56px; line-height: 1.2; margin-top: 14px; -webkit-text-stroke: 5px var(--stroke); paint-order: stroke fill; }
+  .slogan b { position: relative; display: inline-block; font-weight: 400; color: var(--accent); }
+  .js .slogan b { opacity: 0; animation: stamp .5s var(--pop) 1s forwards; }
+  @keyframes stamp { 0% { opacity: 0; transform: scale(2.6) rotate(-18deg); } 100% { opacity: 1; transform: rotate(-6deg); } }
+  .slogan b::after { content: ""; position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px; border: 4px solid var(--accent); border-radius: 50%; opacity: 0; }
+  .js .slogan b::after { animation: ring .7s ease-out 1.15s; }
+  @keyframes ring { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(18); } }
+  .def { margin-top: 28px; max-width: 470px; color: var(--muted); font-size: 18px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+  .chips span { padding: 4px 14px; border: 1px solid var(--line); border-radius: 999px; font-size: 14px; color: var(--muted); }
+  .hero-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-top: 36px; }
 
-  /* 4 한 판의 흐름: 0~120초 막대에 레벨이 오르는 시각, 장면 세 개는 자기 시각 아래 */
-  .track { position: relative; height: 72px; margin-bottom: 32px; }
-  .track::before { content: ""; position: absolute; left: 0; right: 0; top: 40px; height: 2px; background: var(--line); }
-  .tick { position: absolute; top: 0; transform: translateX(-50%); text-align: center; font-size: var(--s14); color: var(--muted); white-space: nowrap; }
-  .tick::after { content: ""; display: block; width: 13px; height: 13px; margin: 6px auto 0; border-radius: 50%; background: var(--bg); border: 2px solid var(--line); }
-  .tick.key { color: var(--main); }
-  .tick.key::after { background: var(--line); }
-  .tick:first-child { transform: none; text-align: left; }
-  .tick:first-child::after { margin-left: 0; }
-  .scenes { display: grid; grid-template-columns: 11.5fr 27fr 38.4fr 23.1fr; }
-  .scenes > div { padding-right: 24px; }
-  .scenes .when { display: none; color: var(--main); font-size: var(--s14); margin-bottom: 4px; }
-  .scenes .lead { color: var(--muted); font-size: var(--s14); padding-top: 6px; }
+  /* 미니 게임 (게임 그림으로 만든 미리보기) */
+  .phone { justify-self: center; position: relative; width: 320px; }
+  .phone .frame { position: relative; width: 320px; height: clamp(440px, calc(100vh - 190px), 568px); border-radius: 40px; padding: 12px; background: #13230F; border: 3px solid var(--line); }
+  .phone canvas { display: block; width: 100%; height: 100%; border-radius: 30px; touch-action: none; cursor: crosshair; }
+  .phone .hint { position: absolute; left: 50%; bottom: 34px; transform: translateX(-50%); white-space: nowrap; padding: 6px 16px; border-radius: 999px; background: rgba(31,53,24,.82); font-size: 14px; color: var(--text); pointer-events: none; transition: opacity .4s; }
+  .phone .cap { margin-top: 12px; text-align: center; font-size: 14px; color: var(--muted); }
+  .phone .peek { position: absolute; right: -26px; top: 70px; width: 64px; height: 64px; transform: rotate(-30deg); }
 
-  /* 5 로드맵 */
+  /* ── 나타나기 : 아래에서 톡 튀어 오름 ── */
+  .js .rv { opacity: 0; transform: translateY(28px) scale(.96); transition: opacity .6s ease, transform .7s var(--pop); transition-delay: calc(var(--d, 0) * 90ms); }
+  .js .rv.in { opacity: 1; transform: none; }
+
+  /* ── 2 소개 ── */
+  .intro { display: grid; grid-template-columns: 420px minmax(0, 1fr); gap: 72px; align-items: center; }
+  .intro .pic { position: relative; }
+  .intro img { width: 420px; height: 420px; object-fit: cover; border-radius: var(--r); }
+  .intro p.body { font-size: 20px; line-height: 1.85; color: var(--muted); }
+  .notshoot { margin-top: 24px; padding: 14px 20px; border-left: 3px solid var(--accent); color: var(--text); }
+
+  /* ── 3 특징 ── */
+  .cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; }
+  .cols .img { overflow: hidden; border-radius: var(--r); margin-bottom: 22px; }
+  .cols img { width: 100%; aspect-ratio: 1; object-fit: cover; transition: transform .6s ease; }
+  .cols > div:hover img { transform: scale(1.06) rotate(-1deg); }
+  .cols a.more { display: inline-block; margin-top: 10px; color: var(--accent); font-size: 15px; text-decoration: none; }
+
+  /* ── 4 벌레 도감 : 10단계 ── */
+  .dex { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 18px; }
+  .dex li { list-style: none; position: relative; padding: 18px 14px 18px; border-top: 2px solid var(--line); transition: background .3s; }
+  .dex li:hover { background: rgba(255, 246, 220, .05); }
+  .dex .lv { font-family: var(--title); color: var(--main); font-size: 15px; }
+  .dex .lv em { font-style: normal; color: var(--muted); font-size: 13px; margin-left: 4px; }
+  .dex .art { position: relative; height: 92px; margin: 8px 0 6px; }
+  .dex .art .spr { position: absolute; left: 50%; top: 50%; width: 84px; height: 84px; margin: -42px; transition: transform .35s var(--pop); }
+  .dex li:hover .art .spr { transform: scale(1.18) rotate(-8deg); }
+  .dex .art .spr.s2 { width: 58px; height: 58px; margin: -29px; }
+  .dex h3 { font-size: 21px; margin-bottom: 4px; }
+  .dex p { font-size: 14px; color: var(--muted); line-height: 1.6; }
+  .js .dex li.rv { transform: translateY(-50px); }  /* 도감은 위에서 떨어지듯 */
+  .js .dex li.rv.in { transform: none; }
+
+  /* ── 5 아이템 + 강화 ── */
+  .items { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 18px; margin-bottom: 64px; }
+  .items div { text-align: center; }
+  .items .spr, .items img { width: 84px; height: 84px; margin: 0 auto 12px; animation: bob 2.4s ease-in-out infinite; animation-delay: calc(var(--d, 0) * -.4s); }
+  @keyframes bob { 50% { transform: translateY(-8px) rotate(6deg); } }
+  .items h3 { font-size: 21px; }
+  .items p { font-size: 14px; color: var(--muted); }
+  .upg { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 56px; align-items: center; padding-top: 40px; border-top: 1px solid var(--line); }
+  .upg h3 { display: flex; align-items: center; gap: 10px; }
+  .upg h3 img { width: 34px; height: 34px; }
+  .upg ul { list-style: none; }
+  .upg li { display: grid; grid-template-columns: 120px 1fr 96px; align-items: center; gap: 14px; padding: 9px 0; border-bottom: 1px solid rgba(208, 149, 92, .35); font-size: 15px; }
+  .pips { display: flex; gap: 6px; }
+  .pips i { flex: 1; height: 12px; border-radius: 6px; background: rgba(255, 246, 220, .12); overflow: hidden; position: relative; }
+  .pips i::after { content: ""; position: absolute; inset: 0; background: var(--main); transform: scaleX(0); transform-origin: left; transition: transform .35s ease; transition-delay: calc(var(--k) * 140ms + var(--row) * 90ms); }
+  .upg.in .pips i.f::after { transform: scaleX(1); }
+  .upg li b { font-family: var(--title); font-weight: 400; color: var(--accent); text-align: right; }
+
+  /* ── 6 꾸미기 : 스킨 + 맵 ── */
+  .skins { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 56px; align-items: center; }
+  .stage { position: relative; width: 300px; height: 300px; border-radius: 50%; background: radial-gradient(circle, rgba(127,182,88,.35), rgba(127,182,88,0) 70%); }
+  .stage .spr { position: absolute; left: 50%; top: 50%; width: 210px; height: 210px; margin: -105px; transition: transform .45s var(--pop); }
+  .stage .spr.swap { transform: scale(.4) rotate(-40deg); }
+  .stage .tag { position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%); white-space: nowrap; font-family: var(--title); font-size: 26px; -webkit-text-stroke: 4px var(--stroke); paint-order: stroke fill; }
+  .picker { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin: 8px 0 16px; }
+  .picker button { position: relative; padding: 10px 4px 8px; border-radius: 14px; border: 2px solid transparent; transition: border-color .2s, transform .25s var(--pop); }
+  .picker button:hover { transform: translateY(-4px); }
+  .picker button[aria-pressed="true"] { border-color: var(--accent); background: rgba(255, 213, 74, .08); }
+  .picker .spr { width: 76px; height: 76px; margin: 0 auto 4px; }
+  .picker span { display: block; font-size: 13px; line-height: 1.3; }
+  .picker small { display: block; font-size: 12px; color: var(--muted); }
+  .skin-desc { min-height: 28px; color: var(--muted); }
+  .maps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 56px; }
+  .maps div { position: relative; height: 150px; border-radius: var(--r); overflow: hidden; background-size: 100% auto; background-repeat: repeat-y; animation: floor 14s linear infinite; }
+  @keyframes floor { to { background-position: 0 480px; } }
+  .maps span { position: absolute; left: 12px; bottom: 10px; font-family: var(--title); font-size: 21px; -webkit-text-stroke: 4px var(--stroke); paint-order: stroke fill; }
+  .maps small { position: absolute; right: 12px; bottom: 12px; font-size: 13px; padding: 2px 10px; border-radius: 999px; background: rgba(31,53,24,.8); }
+
+  /* ── 7 한 판의 흐름 : 스크롤하면 무당벌레가 시간 막대를 따라감 ── */
+  .track { position: relative; height: 96px; margin: 24px 0 40px; }
+  .track .rail { position: absolute; left: 0; right: 0; top: 58px; height: 4px; border-radius: 4px; background: rgba(208,149,92,.35); }
+  .track .fill { position: absolute; left: 0; top: 58px; height: 4px; border-radius: 4px; background: var(--line); width: 0; }
+  .track .who { position: absolute; top: 34px; width: 52px; height: 52px; margin-left: -26px; transform: rotate(90deg); }
+  .tick { position: absolute; top: 0; transform: translateX(-50%); font-size: 14px; color: var(--muted); white-space: nowrap; text-align: center; }
+  .tick::after { content: ""; display: block; width: 13px; height: 13px; margin: 26px auto 0; border-radius: 50%; background: var(--bg); border: 2px solid var(--line); transition: background .3s, transform .3s var(--pop); }
+  .tick.key { color: var(--text); font-family: var(--title); font-size: 16px; }
+  .tick.on::after { background: var(--accent); border-color: var(--accent); transform: scale(1.35); }
+  .scenes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
+  .scenes > div { padding-left: 18px; border-left: 3px solid rgba(208,149,92,.35); transition: border-color .4s, opacity .4s; opacity: .45; }
+  .scenes > div.on { border-color: var(--accent); opacity: 1; }
+  .scenes .when { color: var(--main); font-size: 14px; }
+
+  /* ── 8 로드맵 ── */
   table { width: 100%; border-collapse: collapse; }
   th, td { text-align: left; padding: 18px 24px 18px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
-  th { font-family: var(--title); font-weight: 400; color: var(--muted); font-size: var(--s17); }
-  td:first-child { font-family: var(--title); font-size: var(--s28); line-height: 1.2; white-space: nowrap; width: 96px; }
+  th { font-family: var(--title); font-weight: 400; color: var(--muted); }
+  td:first-child { font-family: var(--title); font-size: 28px; line-height: 1.2; white-space: nowrap; width: 96px; }
   td:last-child { white-space: nowrap; }
+  td .now { display: inline-block; padding: 2px 12px; border-radius: 999px; background: var(--accent); color: var(--bg); font-family: var(--title); }
   .word { margin-top: 48px; padding-left: 24px; border-left: 2px solid var(--line); max-width: 720px; }
   .word b { font-family: var(--title); font-weight: 400; display: block; color: var(--muted); }
 
-  /* 6 자주 묻는 질문 */
+  /* ── 9 자주 묻는 질문 ── */
   .faq { max-width: 880px; }
   details { border-top: 1px solid var(--line); }
   details:last-of-type { border-bottom: 1px solid var(--line); }
-  summary { font-family: var(--title); font-size: var(--s28); line-height: 1.2; cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 24px; padding: 22px 0; }
+  summary { font-family: var(--title); font-size: 26px; line-height: 1.25; cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 24px; padding: 22px 0; }
   summary::-webkit-details-marker { display: none; }
-  summary::after { content: "+"; color: var(--muted); }
-  details[open] summary::after { content: "−"; }
+  summary::after { content: "+"; color: var(--muted); transition: transform .3s var(--pop); }
+  details[open] summary::after { transform: rotate(45deg); color: var(--accent); }
   details p { color: var(--muted); max-width: 720px; padding-bottom: 24px; }
+  details[open] p { animation: open .4s ease; }
+  @keyframes open { from { opacity: 0; transform: translateY(-8px); } }
 
-  /* 7 플레이: 페이지의 상자는 이것 하나, 옆에 실제 게임 첫 화면 */
-  .play { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 72px; align-items: center; }
-  .play .box { padding: 56px; border: 2px solid var(--line); }
-  .play h2 { margin-bottom: 16px; }
-  .btn { display: inline-block; margin-top: 32px; padding: 16px 48px; border-radius: 999px; background: var(--accent); color: var(--bg); font-family: var(--title); font-size: var(--s28); line-height: 1.2; text-decoration: none; }
-  .play figure img { width: 270px; height: 480px; object-fit: cover; border: 1px solid var(--line); }
-  .play figcaption { margin-top: 8px; font-size: var(--s14); color: var(--muted); }
+  /* ── 10 플레이 ── */
+  .play { text-align: center; }
+  .play h2 { font-size: 72px; }
+  .play .parade { position: relative; height: 90px; margin: 8px auto 28px; max-width: 760px; overflow: hidden; }
+  .play .parade .spr { position: absolute; top: 10px; width: 70px; height: 70px; transform: rotate(90deg); animation: walk 16s linear infinite; }
+  @keyframes walk { from { left: -80px; } to { left: calc(100% + 80px); } }
+  .play .row { display: flex; justify-content: center; flex-wrap: wrap; gap: 16px; margin-top: 32px; }
 
-  footer { padding: 40px 40px 128px; font-size: var(--s14); color: var(--muted); border-top: 1px solid var(--line); }
+  footer { padding: 40px 40px 128px; font-size: 14px; color: var(--muted); border-top: 1px solid var(--line); }
   footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 32px; }
 
-  /* 아래 고정 바: 왼쪽 게임 이름, 오른쪽 버튼 하나 */
-  .bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: flex; justify-content: space-between; align-items: center; padding: 14px 40px; background: var(--bg); border-top: 1px solid var(--line); }
-  .bar .title { font-family: var(--title); font-size: var(--s28); line-height: 1; }
-  .bar .btn { margin: 0; padding: 10px 32px; font-size: var(--s17); }
+  /* 아래 고정 바 */
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; justify-content: space-between; align-items: center; padding: 12px 40px; background: rgba(31,53,24,.94); border-top: 1px solid var(--line); transform: translateY(100%); transition: transform .45s var(--pop); }
+  .bar.show { transform: none; }
+  .bar .title { font-family: var(--title); font-size: 26px; line-height: 1; }
+  .bar .btn { padding: 10px 30px; font-size: 18px; }
 
-  /* 오른쪽 거미줄: 지금 섹션에 무당벌레 점. 누르면 이동 */
-  .thread { position: fixed; right: 28px; top: 50%; transform: translateY(-50%); z-index: 10; display: flex; flex-direction: column; gap: 22px; }
-  .thread::before { content: ""; position: absolute; left: 50%; top: -100vh; bottom: 4px; width: 1px; background: var(--muted); opacity: 0.45; }
-  .thread a { position: relative; width: 11px; height: 11px; border-radius: 50%; background: var(--bg); border: 1px solid var(--muted); }
-  .thread a.on { background: var(--accent); border-color: var(--accent); }
+  /* 오른쪽 거미줄 : 지금 섹션 점 */
+  .thread { position: fixed; right: 26px; top: 50%; transform: translateY(-50%); z-index: 20; display: flex; flex-direction: column; gap: 18px; }
+  .thread::before { content: ""; position: absolute; left: 50%; top: -100vh; bottom: 4px; width: 1px; background: var(--muted); opacity: .4; }
+  .thread a { position: relative; width: 11px; height: 11px; border-radius: 50%; background: var(--bg); border: 1px solid var(--muted); transition: transform .3s var(--pop); }
+  .thread a.on { background: var(--accent); border-color: var(--accent); transform: scale(1.4); }
+  .thread a span { position: absolute; right: 22px; top: 50%; transform: translateY(-50%); white-space: nowrap; font-size: 13px; color: var(--muted); opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .thread a:hover span { opacity: 1; }
 
-  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  /* 아무 데나 누르면 쾅! (게임의 방패 쾅) */
+  .kwang { position: fixed; z-index: 40; pointer-events: none; width: 0; height: 0; }
+  .kwang::before { content: ""; position: absolute; left: -10px; top: -10px; width: 20px; height: 20px; border: 3px solid var(--accent); border-radius: 50%; animation: ring .55s ease-out forwards; }
+  .kwang b { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); font-family: var(--title); font-weight: 400; font-size: 26px; color: var(--accent); -webkit-text-stroke: 4px var(--stroke); paint-order: stroke fill; animation: kw .6s var(--pop) forwards; }
+  @keyframes kw { 0% { transform: translate(-50%, -50%) scale(.3); } 40% { transform: translate(-50%, -110%) scale(1.1) rotate(-8deg); } 100% { opacity: 0; transform: translate(-50%, -160%) scale(1) rotate(-8deg); } }
 
-  @media (max-width: 900px) {
-    html { scroll-snap-type: none; }
-    section { min-height: auto; padding: 72px 24px; }
-    .first { grid-template-columns: minmax(0, 1fr); }
-    .first .name { padding: 56px 24px 40px; }
-    .first h1 { font-size: 72px; -webkit-text-stroke: 5px var(--stroke); }
-    .first .slogan { font-size: 36px; -webkit-text-stroke: 4px var(--stroke); }
-    .first .scroll { display: none; }
-    .first img { height: 62vw; }
-    h2 { font-size: 40px; margin-bottom: 32px; }
-    .intro, .cols, .facts, .scenes, .play { grid-template-columns: minmax(0, 1fr); gap: 32px; }
-    .intro img { width: 100%; max-width: 440px; height: auto; aspect-ratio: 1; }
-    .cols { margin: 0; }
-    .cols > div { padding: 0 0 32px; border-left: 0; border-bottom: 1px solid var(--line); }
-    .cols > div:last-child { border-bottom: 0; padding-bottom: 0; }
-    .track, .scenes .lead, .scenes > div[aria-hidden] { display: none; }
-    .scenes .when { display: block; }
-    .scenes > div { padding: 0 0 0 16px; border-left: 2px solid var(--line); }
+  /* 움직임 줄이기 (윈도우 "애니메이션 효과" 끔 등) : 저절로 움직이는 것만 끔. 미니 게임은 직접 만지면 움직임 */
+  .calm { scroll-behavior: auto; }
+  .calm *, .calm *::before, .calm *::after { animation: none !important; transition: none !important; }
+  .calm .rv, .calm .first h1 span { opacity: 1 !important; transform: none !important; }
+  .calm .slogan b { opacity: 1 !important; transform: rotate(-6deg) !important; }
+  .calm .leaves { display: none; }
+
+  @media (max-width: 960px) {
+    section { min-height: auto; padding: 84px 22px 96px; }
+    .first { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+    .first h1 { font-size: 76px; }
+    .first h1 span { -webkit-text-stroke: 6px var(--stroke); }
+    .slogan { font-size: 38px; -webkit-text-stroke: 4px var(--stroke); }
+    h2 { font-size: 40px; -webkit-text-stroke: 4px var(--stroke); }
+    .play h2 { font-size: 46px; }
+    .phone { width: 290px; }
+    .phone .frame { width: 290px; height: 516px; }
+    .phone .peek { display: none; }
+    .intro, .cols, .upg, .skins, .scenes { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+    .intro img { width: 100%; height: auto; aspect-ratio: 1; }
+    .dex { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .items { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 28px; }
+    .upg li { grid-template-columns: 92px 1fr 84px; }
+    .stage { margin: 0 auto; width: 260px; height: 260px; }
+    .picker { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .maps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .track { display: none; }
+    .scenes > div { opacity: 1; border-color: var(--line); }
     table, tbody, tr, td { display: block; width: 100%; }
     tr:first-child { display: none; }
     tr { padding: 16px 0; border-bottom: 1px solid var(--line); }
     td { border: 0; padding: 2px 0; white-space: normal !important; }
     td:nth-child(3)::before { content: "확인 기준 · "; color: var(--muted); }
-    td:nth-child(4) { color: var(--main); }
-    .play figure img { width: 60%; height: auto; }
     .thread { display: none; }
     .bar { padding: 10px 16px; }
-    .bar .title { font-size: 22px; }
-    footer { padding-bottom: 112px; }
+    .bar .title { font-size: 21px; }
   }
 </style>
+<script>
+  // ?motion=1 을 붙이면 움직임 줄이기 설정이 켜져 있어도 애니메이션을 봄 (확인용)
+  document.documentElement.className = "js" + (matchMedia("(prefers-reduced-motion: reduce)").matches && !/motion=1/.test(location.search) ? " calm" : "");
+</script>
 </head>
 <body>
 
-<section class="first" id="s1">
-  <div class="name">
-    <h1>BugsBugs</h1>
-    <p class="slogan">피하고, 버티고, <b>쾅!</b></p>
-    <p class="def">떨어지는 벌레를 피해 숲 바닥에서 오래 버티는 모바일 웹 아케이드. 설치 없이 링크를 눌러 바로 한 판.</p>
-    <p class="scroll">아래로 내려 보기</p>
+<div class="vine" aria-hidden="true"><div class="done"></div><div class="bug spr" data-sheet="skin0" data-n="3"></div></div>
+
+<section id="s1">
+  <div class="leaves" aria-hidden="true"></div>
+  <div class="first">
+    <div>
+      <h1 aria-label="BugsBugs"><span style="--i:0">B</span><span style="--i:1">u</span><span style="--i:2">g</span><span style="--i:3">s</span><span style="--i:4">B</span><span style="--i:5">u</span><span style="--i:6">g</span><span style="--i:7">s</span></h1>
+      <p class="slogan">피하고, 버티고, <b>쾅!</b></p>
+      <p class="def">떨어지는 벌레 떼를 피해 숲 바닥에서 오래 버티는 <b style="color:var(--text);font-weight:400">피하기 아케이드</b>. 휴대폰·PC 브라우저에서 설치 없이 바로 한 판.</p>
+      <div class="chips"><span>#피하기 아케이드</span><span>#방패 쾅</span><span>#벌레 10단계</span><span>#무료 웹게임</span></div>
+      <div class="hero-cta">
+        <a class="btn" href="https://networkmiddleproject-bugsbugs.hyn335.workers.dev/">▶ 지금 플레이하기</a>
+        <a class="btn ghost" href="#s4">벌레 도감 보기</a>
+      </div>
+    </div>
+    <div class="phone">
+      <div class="frame"><canvas id="demo" aria-label="게임 그림으로 만든 미리보기. 마우스나 손가락으로 무당벌레를 움직이고, 누르면 방패 쾅"></canvas><p class="hint" id="hint">움직여서 피하고, 눌러서 쾅!</p></div>
+      <p class="cap">여기서 바로 해 보는 미리보기 · 게임 속 그림 그대로</p>
+      <div class="peek spr" data-sheet="bee" data-n="3" aria-hidden="true"></div>
+    </div>
   </div>
-  <img src="images/cover.jpg" alt="숲 바닥 가운데 꽃잎을 두른 노란 무당벌레와 주변의 딱정벌레, 지렁이, 거미" fetchpriority="high">
 </section>
 
-<section id="s2">
+<section id="s2" class="alt">
   <div class="wrap intro">
-    <img src="images/hero.jpg" alt="분홍 꽃잎 세 장을 두른 노란 무당벌레 (주인공)" loading="lazy">
+    <div class="pic rv"><img src="images/hero.jpg" alt="분홍 꽃잎 세 장을 두른 노란 무당벌레 (주인공)" loading="lazy"></div>
     <div>
-      <h2>벌레 떼 속에서 살아남는 무당벌레</h2>
-      <p class="muted">숲 바닥 위로 딱정벌레, 쇠똥구리, 개미 떼, 거미가 몰려온다.<br>화면을 끌어 피하고, 방패를 톡 누르면 쾅, 꾹 누르면 무적.<br>오래 버틸수록 빨라지고, 새로운 벌레가 나타난다.</p>
-      <p class="tags"><span>#벌레피하기</span><span>#방패쾅</span><span>#숲속아케이드</span></p>
+      <p class="kicker rv">소개</p>
+      <h2 class="rv" style="--d:1">벌레 떼 속에서 살아남는 무당벌레</h2>
+      <p class="body rv" style="--d:2">숲 바닥 위로 딱정벌레, 쇠똥구리, 개미 떼, 거미가 몰려온다.<br>화면을 끌어 피하고, 방패를 톡 누르면 쾅, 꾹 누르면 무적.<br>오래 버틸수록 빨라지고, 새로운 벌레가 나타난다.</p>
+      <p class="notshoot rv" style="--d:3">총을 쏘는 슈팅 게임이 아니다. 무기는 방패 하나, 나머지는 손가락으로 피하는 것뿐.</p>
     </div>
   </div>
 </section>
 
 <section id="s3">
   <div class="wrap">
-    <h2>특징</h2>
+    <p class="kicker rv">특징</p>
+    <h2 class="rv" style="--d:1">손가락 하나, 방패 하나</h2>
+    <p class="lead rv" style="--d:2">조작은 단순하게, 판단은 빠르게.</p>
     <div class="cols">
-      <div>
-        <img src="images/dodge.jpg" alt="지렁이 경고 구역과 벌레 사이를 빠져나가는 장면" loading="lazy">
+      <div class="rv" style="--d:1">
+        <div class="img"><img src="images/dodge.jpg" alt="지렁이 경고 구역과 벌레 사이를 빠져나가는 장면" loading="lazy"></div>
         <h3>손가락 하나로 피하기</h3>
         <p class="muted">화면 어디든 누르고 끌면 그 자리가 조이스틱. 아슬아슬하게 벌레 사이를 빠져나간다.</p>
       </div>
-      <div>
-        <img src="images/shield.jpg" alt="방패 쾅! 충격파에 납작해진 벌레들" loading="lazy">
+      <div class="rv" style="--d:2">
+        <div class="img"><img src="images/shield.jpg" alt="방패 쾅! 충격파에 납작해진 벌레들" loading="lazy"></div>
         <h3>방패 하나, 기술 둘</h3>
-        <p class="muted">톡 누르면 주변 벌레를 날려버리는 방패 쾅, 꾹 누르면 잠깐 무적. 언제 쓸지 고르는 게 실력.</p>
+        <p class="muted">톡 누르면 주변 벌레를 날려버리는 방패 쾅, 꾹 누르면 잠깐 무적. 다 쓰면 15초를 기다려야 하니 언제 쓸지가 실력.</p>
       </div>
-      <div>
-        <img src="images/bugs.jpg" alt="등장하는 벌레들과 반격 아이템 일부" loading="lazy">
+      <div class="rv" style="--d:3">
+        <div class="img"><img src="images/bugs.jpg" alt="등장하는 벌레들과 반격 아이템 일부" loading="lazy"></div>
         <h3>열 단계의 벌레 떼</h3>
-        <p class="muted">지그재그 벌레, 쇠똥구리, 지렁이, 개미 행렬, 쫓아오는 날벌레, 거미가 차례로 등장. 꽃, 콩벌레, 민들레 씨앗, 꿀벌 친구로 반격도 할 수 있다.</p>
+        <p class="muted">점수가 오를 때마다 움직임이 다른 벌레가 새로 나온다. 아이템 다섯 가지로 반격도 할 수 있다.</p>
+        <a class="more" href="#s4">벌레 열 종류 자세히 보기 ↓</a>
       </div>
-    </div>
-    <div class="facts">
-      <p><b>핵심 메커닉</b>회피, 방패 쾅(탭) / 무적(홀드), 아이템 반격</p>
-      <p><b>플랫폼과 출시</b>휴대폰·PC 웹 브라우저 (WebGL). 지금 플레이 가능</p>
     </div>
   </div>
 </section>
 
-<section id="s4">
+<section id="s4" class="alt">
   <div class="wrap">
-    <h2>한 판의 흐름</h2>
-    <!-- 0~260초 비율. 레벨 10단계마다 점, 장면 세 개의 시각만 글자로 -->
-    <div class="track" aria-hidden="true">
-      <span class="tick" style="left:0">0초</span>
-      <span class="tick" style="left:5.8%">&nbsp;</span>
-      <span class="tick key" style="left:11.5%">30초 · LV3</span>
-      <span class="tick" style="left:19.2%">&nbsp;</span>
-      <span class="tick" style="left:28.8%">&nbsp;</span>
-      <span class="tick key" style="left:38.5%">100초 · LV6</span>
-      <span class="tick" style="left:50%">&nbsp;</span>
-      <span class="tick" style="left:63.5%">&nbsp;</span>
-      <span class="tick key" style="left:76.9%">200초 · LV9</span>
-      <span class="tick" style="left:96.2%">LV10</span>
-    </div>
-    <div class="scenes">
-      <div aria-hidden="true"></div>
-      <div><p class="when">30초 · LV3</p><h3>1 피한다</h3><p class="muted">꽃잎도 못 막는 쇠똥 공이 굴러 내려온다.</p></div>
-      <div><p class="when">100초 · LV6</p><h3>2 막는다</h3><p class="muted">날벌레에 둘러싸이면 방패를 톡, 한꺼번에 쾅.</p></div>
-      <div><p class="when">200초부터 · LV9</p><h3>3 버틴다</h3><p class="muted">BUG STORM. 지금까지 나온 벌레가 한꺼번에 몰려온다.</p></div>
-    </div>
+    <p class="kicker rv">벌레 도감</p>
+    <h2 class="rv" style="--d:1">점수가 오르면 이런 벌레가 나온다</h2>
+    <p class="lead rv" style="--d:2">레벨마다 하나씩, 움직이는 방식이 다르다. 그림에 마우스를 올리면 꿈틀.</p>
+    <ul class="dex">
+      <li class="rv" style="--d:0"><p class="lv">LV1 <em>0점</em></p><div class="art"><div class="spr" data-sheet="beetle" data-n="3"></div></div><h3>딱정벌레</h3><p>위에서 곧장 떨어진다. 시간이 갈수록 빨라진다.</p></li>
+      <li class="rv" style="--d:1"><p class="lv">LV2 <em>150점</em></p><div class="art"><div class="spr" data-sheet="zigzag" data-n="3"></div></div><h3>지그재그 벌레</h3><p>벽에 부딪히면 튕기며 비스듬히 내려온다.</p></li>
+      <li class="rv" style="--d:2"><p class="lv">LV3 <em>300점</em></p><div class="art"><div class="spr" data-sheet="dung" data-n="4"></div></div><h3>쇠똥구리</h3><p>커다란 똥 공을 굴린다. 꽃잎으로는 못 막고, 방패나 꿀벌로만.</p></li>
+      <li class="rv" style="--d:3"><p class="lv">LV4 <em>500점</em></p><div class="art"><div class="spr" data-sheet="worm" data-n="4"></div></div><h3>지렁이</h3><p>빨간 경고 줄이 뜨고 1초 뒤, 옆에서 꿈틀꿈틀 가로지른다.</p></li>
+      <li class="rv" style="--d:4"><p class="lv">LV5 <em>750점</em></p><div class="art"><div class="spr s2" data-sheet="ant" data-n="3" style="margin-left:-62px"></div><div class="spr s2" data-sheet="ant" data-n="3"></div><div class="spr s2" data-sheet="ant" data-n="3" style="margin-left:4px"></div></div><h3>개미 행렬</h3><p>일곱 마리가 같은 S자 길을 줄지어 내려온다.</p></li>
+      <li class="rv" style="--d:0"><p class="lv">LV6 <em>1,000점</em></p><div class="art"><div class="spr" data-sheet="chaser" data-n="3"></div></div><h3>날벌레</h3><p>무당벌레를 따라 방향을 바꾼다. 방패를 쓸 때.</p></li>
+      <li class="rv" style="--d:1"><p class="lv">LV7 <em>1,300점</em></p><div class="art"><div class="spr" data-sheet="spider" data-n="3"></div></div><h3>거미</h3><p>줄을 타고 내 앞까지 내려와 대롱대롱, 다시 올라간다.</p></li>
+      <li class="rv" style="--d:2"><p class="lv">LV8 <em>1,650점</em></p><div class="art"><div class="spr s2" data-sheet="dung" data-n="4" style="margin-left:-50px"></div><div class="spr s2" data-sheet="ant" data-n="3" style="margin-left:-4px"></div></div><h3>큰 행렬</h3><p>쇠똥구리와 개미 행렬이 훨씬 자주 나온다.</p></li>
+      <li class="rv" style="--d:3"><p class="lv">LV9 <em>2,000점</em></p><div class="art"><div class="spr s2" data-sheet="beetle" data-n="3" style="margin-left:-58px"></div><div class="spr s2" data-sheet="spider" data-n="3" style="margin-top:-46px"></div><div class="spr s2" data-sheet="chaser" data-n="3" style="margin-left:0"></div></div><h3>BUG STORM</h3><p>지금까지 나온 벌레가 한꺼번에 몰려온다.</p></li>
+      <li class="rv" style="--d:4"><p class="lv">LV10 <em>2,500점</em></p><div class="art"><div class="spr" data-sheet="spider" data-n="3" style="filter:hue-rotate(160deg) saturate(1.6)"></div></div><h3>BUG KING</h3><p>마지막 단계. 가장 빠르고, 가장 많이 몰려온다.</p></li>
+    </ul>
   </div>
 </section>
 
 <section id="s5">
   <div class="wrap">
-    <h2>로드맵</h2>
-    <table>
-      <tr><th>단계</th><th>결과물</th><th>확인 기준</th><th>지금 상태</th></tr>
-      <tr><td>지금</td><td>웹 버전 v1.1: 벌레 10단계·아이템 5종, 닉네임 로그인, 랭킹(상위 10명), 상점(맵 3개·광고 제거·코인), 광고나 코인으로 이어하기</td><td>휴대폰 브라우저에서 로그인부터 게임오버까지 한 판 완료</td><td>플레이 가능</td></tr>
-      <tr><td>다음</td><td>캐릭터 꾸미기(스킨), 플레이하며 모은 재화로 아이템 강화</td><td>꾸미기에서 고른 스킨이 게임에 보임</td><td>준비 중, 날짜 미정</td></tr>
-      <tr><td>출시</td><td>미정</td><td>아직 정하지 않음</td><td>미정</td></tr>
-      <tr><td>이후</td><td>미정</td><td>아직 정하지 않음</td><td>미정</td></tr>
-    </table>
-    <p class="word"><b>개발자 한마디</b>게임 전공 학생 한 명이 혼자 만든다. 짧은 한 판이 “한 판 더”로 이어지는지 확인하고 싶다.</p>
+    <p class="kicker rv">아이템과 강화</p>
+    <h2 class="rv" style="--d:1">주워서 반격, 모아서 강화</h2>
+    <p class="lead rv" style="--d:2">떨어지는 아이템을 먹으면 잠깐 동안 반격할 수 있다. 다섯 개가 골고루 나오도록 섞어서 떨어진다.</p>
+    <div class="items">
+      <div class="rv" style="--d:0"><img src="images/sprites/flower_pink.png" alt="" style="--d:0"><h3>분홍 꽃</h3><p>꽃잎 세 장이 주위를 돌며 닿는 벌레를 처치</p></div>
+      <div class="rv" style="--d:1"><img src="images/sprites/flower_purple.png" alt="" style="--d:1"><h3>보라 꽃</h3><p>꽃잎이 위쪽 세 갈래로 날아간다</p></div>
+      <div class="rv" style="--d:2"><img src="images/sprites/pillbug.png" alt="" style="--d:2"><h3>콩벌레</h3><p>몸 만 콩벌레 넷이 X자로 굴러 다닌다</p></div>
+      <div class="rv" style="--d:3"><img src="images/sprites/dandelion.png" alt="" style="--d:3"><h3>민들레 씨앗</h3><p>5초 동안 1.5배 빨라진다</p></div>
+      <div class="rv" style="--d:4"><div class="spr" data-sheet="bee" data-n="3" style="--d:4"></div><h3>꿀벌 친구</h3><p>큰 꿀벌이 아래에서 날아올라 길을 쓸어 준다</p></div>
+    </div>
+    <div class="upg rv">
+      <div>
+        <h3><img src="images/sprites/leaf.png" alt="">잎사귀로 강화</h3>
+        <p class="muted">플레이 중 팔랑팔랑 떨어지는 잎을 줍고, 판이 끝나면 점수만큼 더 받는다. 모은 잎사귀로 아이템 다섯 가지를 5단계까지 강화. 꽃잎은 더 오래 돌고, 꿀벌은 더 천천히 날아 화면에 오래 남는다.</p>
+        <p class="muted" style="margin-top:12px">잎사귀는 돈으로 살 수 없다. 강화는 플레이로만, 그래서 랭킹은 공평하게.</p>
+      </div>
+      <ul>
+        <li style="--row:0"><span>분홍 꽃</span><span class="pips"><i class="f" style="--k:0"></i><i class="f" style="--k:1"></i><i class="f" style="--k:2"></i><i style="--k:3"></i><i style="--k:4"></i></span><b>3.5→6초</b></li>
+        <li style="--row:1"><span>보라 꽃</span><span class="pips"><i class="f" style="--k:0"></i><i class="f" style="--k:1"></i><i style="--k:2"></i><i style="--k:3"></i><i style="--k:4"></i></span><b>2.5→4.5초</b></li>
+        <li style="--row:2"><span>콩벌레</span><span class="pips"><i class="f" style="--k:0"></i><i class="f" style="--k:1"></i><i class="f" style="--k:2"></i><i class="f" style="--k:3"></i><i style="--k:4"></i></span><b>2.5→4.5초</b></li>
+        <li style="--row:3"><span>민들레 씨앗</span><span class="pips"><i class="f" style="--k:0"></i><i style="--k:1"></i><i style="--k:2"></i><i style="--k:3"></i><i style="--k:4"></i></span><b>5→9초</b></li>
+        <li style="--row:4"><span>꿀벌 친구</span><span class="pips"><i class="f" style="--k:0"></i><i class="f" style="--k:1"></i><i class="f" style="--k:2"></i><i style="--k:3"></i><i style="--k:4"></i></span><b>빠르기 60%</b></li>
+      </ul>
+    </div>
   </div>
 </section>
 
-<section id="s6">
-  <div class="wrap faq">
-    <h2>자주 묻는 질문</h2>
-    <details><summary>어떤 게임인가요?</summary><p>위에서 몰려오는 벌레를 피해 무당벌레로 오래 버티는 세로 화면 아케이드. 1초 버틸 때마다 10점, 벌레를 잡으면 20점. 최고 점수는 랭킹에 오른다.</p></details>
-    <details><summary>한 판은 얼마나 걸리나요?</summary><p>실력에 따라 다름. 레벨은 10단계이고, 약 200초가 지나면 BUG STORM, 약 250초에 마지막 단계가 시작된다.</p></details>
-    <details><summary>어떤 기기에서 할 수 있나요?</summary><p>휴대폰과 PC의 웹 브라우저. 설치는 필요 없다. 휴대폰은 세로로 들고 하는 것을 권장.</p></details>
-    <details><summary>언제 해 볼 수 있나요?</summary><p>지금 바로. 아래 버튼을 누르면 웹 브라우저에서 플레이할 수 있다. 캐릭터 꾸미기와 아이템 강화는 준비 중이고 날짜는 미정.</p></details>
-    <details><summary>가격은 얼마인가요?</summary><p>무료. 상점의 맵, 광고 제거, 코인은 수업 실습용 테스트 결제라 실제로 돈이 나가지 않는다. 광고도 수업 실습용 테스트 광고.</p></details>
+<section id="s6" class="alt">
+  <div class="wrap">
+    <p class="kicker rv">꾸미기</p>
+    <h2 class="rv" style="--d:1">주인공을 바꿔 보자</h2>
+    <p class="lead rv" style="--d:2">상점에서 스킨 다섯 가지와 맵 세 가지를 살 수 있다. 모습만 바뀌고 능력은 똑같다.</p>
+    <div class="skins">
+      <div class="stage rv"><div class="spr" id="stageBug" data-sheet="skin0" data-n="3"></div><p class="tag" id="stageName">노란 무당벌레</p></div>
+      <div class="rv" style="--d:1">
+        <div class="picker" id="picker">
+          <button type="button" data-skin="0" data-name="노란 무당벌레" data-desc="처음부터 함께하는 기본 주인공." aria-pressed="true"><div class="spr" data-sheet="skin0" data-n="3"></div><span>무당벌레</span><small>기본</small></button>
+          <button type="button" data-skin="4" data-name="꿀벌" data-desc="복슬복슬한 가슴, 걸을 때마다 날개가 파닥파닥."><div class="spr" data-sheet="skin4" data-n="3"></div><span>꿀벌</span><small>1,200원</small></button>
+          <button type="button" data-skin="2" data-name="반딧불이" data-desc="걸을 때마다 꼬리 빛이 일렁인다."><div class="spr" data-sheet="skin2" data-n="3"></div><span>반딧불이</span><small>1,200원</small></button>
+          <button type="button" data-skin="1" data-name="사슴벌레" data-desc="커다란 집게턱을 앞세우고 걷는다."><div class="spr" data-sheet="skin1" data-n="3"></div><span>사슴벌레</span><small>2,500원</small></button>
+          <button type="button" data-skin="3" data-name="황금 풍뎅이" data-desc="번쩍이는 금빛 갑옷과 반짝이."><div class="spr" data-sheet="skin3" data-n="3"></div><span>황금 풍뎅이</span><small>2,500원</small></button>
+          <button type="button" data-skin="5" data-name="장수풍뎅이" data-desc="Y자 큰 뿔, 숲의 왕."><div class="spr" data-sheet="skin5" data-n="3"></div><span>장수풍뎅이</span><small>3,300원</small></button>
+        </div>
+        <p class="skin-desc" id="skinDesc">처음부터 함께하는 기본 주인공.</p>
+        <p class="muted" style="font-size:14px;margin-top:8px">가격은 수업 실습용 테스트 결제. 실제로 돈이 나가지 않는다.</p>
+      </div>
+    </div>
+    <div class="maps">
+      <div class="rv" style="--d:0;background-image:url(images/sprites/ground-forest.jpg)"><span>숲</span><small>기본</small></div>
+      <div class="rv" style="--d:1;background-image:url(images/sprites/ground-desert.jpg)"><span>사막</span><small>모래바람</small></div>
+      <div class="rv" style="--d:2;background-image:url(images/sprites/ground-snow.jpg)"><span>눈밭</span><small>눈송이</small></div>
+      <div class="rv" style="--d:3;background-image:url(images/sprites/ground-autumn.jpg)"><span>가을 숲</span><small>낙엽</small></div>
+    </div>
   </div>
 </section>
 
 <section id="s7">
-  <div class="wrap play">
-    <div class="box">
-      <h2>지금 플레이하기</h2>
-      <p class="muted">설치 없이 휴대폰·PC 브라우저에서 바로. 닉네임을 정하면 시작.</p>
-      <a class="btn" href="https://networkmiddleproject-bugsbugs.hyn335.workers.dev/">지금 플레이하기</a>
+  <div class="wrap">
+    <p class="kicker rv">한 판의 흐름</p>
+    <h2 class="rv" style="--d:1">내려갈수록 무당벌레가 버틴 시간</h2>
+    <div class="track" id="track" aria-hidden="true">
+      <div class="rail"></div><div class="fill"></div>
+      <span class="tick" style="left:0%" data-at="0">0초</span>
+      <span class="tick" style="left:5.8%" data-at="5.8"></span>
+      <span class="tick key" style="left:11.5%" data-at="11.5">30초 · LV3</span>
+      <span class="tick" style="left:19.2%" data-at="19.2"></span>
+      <span class="tick" style="left:28.8%" data-at="28.8"></span>
+      <span class="tick key" style="left:38.5%" data-at="38.5">100초 · LV6</span>
+      <span class="tick" style="left:50%" data-at="50"></span>
+      <span class="tick" style="left:63.5%" data-at="63.5"></span>
+      <span class="tick key" style="left:76.9%" data-at="76.9">200초 · LV9</span>
+      <span class="tick" style="left:96.2%" data-at="96.2">LV10</span>
+      <div class="who spr" data-sheet="skin0" data-n="3"></div>
     </div>
-    <figure>
-      <img src="images/screen-start.jpg" alt="실제 게임 첫 화면: BugsBugs 로고, 닉네임 입력 칸, START 버튼" loading="lazy">
-      <figcaption>실제 게임 첫 화면 (v1.1)</figcaption>
-    </figure>
+    <div class="scenes" id="scenes">
+      <div data-at="11.5"><p class="when">30초 · LV3</p><h3>1 피한다</h3><p class="muted">꽃잎도 못 막는 쇠똥 공이 굴러 내려온다. 몸으로 피하는 수밖에.</p></div>
+      <div data-at="38.5"><p class="when">100초 · LV6</p><h3>2 막는다</h3><p class="muted">날벌레에 둘러싸이면 방패를 톡, 한꺼번에 쾅.</p></div>
+      <div data-at="76.9"><p class="when">200초부터 · LV9</p><h3>3 버틴다</h3><p class="muted">BUG STORM. 지금까지 나온 벌레가 한꺼번에 몰려온다.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="s8" class="alt">
+  <div class="wrap">
+    <p class="kicker rv">로드맵</p>
+    <h2 class="rv" style="--d:1">지금까지, 그리고 다음</h2>
+    <table class="rv" style="--d:2">
+      <tr><th>단계</th><th>결과물</th><th>확인 기준</th><th>지금 상태</th></tr>
+      <tr><td>지금</td><td>웹 버전: 벌레 10단계·아이템 5종, 닉네임 로그인과 랭킹(상위 10명), 잎사귀 모아 아이템 강화, 상점(스킨 5종·맵 3개·광고 제거·코인), 광고나 코인으로 이어하기</td><td>휴대폰 브라우저에서 로그인부터 게임오버까지 한 판 완료</td><td><span class="now">플레이 가능</span></td></tr>
+      <tr><td>다음</td><td>플레이 기록을 보고 너무 어려운 레벨과 상점 가격 다듬기</td><td>레벨별로 끝난 판 수가 고르게 나뉨</td><td>진행 중</td></tr>
+      <tr><td>출시</td><td>미정</td><td>아직 정하지 않음</td><td>미정</td></tr>
+    </table>
+    <p class="word rv" style="--d:3"><b>개발자 한마디</b>게임 전공 학생 한 명이 혼자 만든다. 짧은 한 판이 “한 판 더”로 이어지는지 확인하고 싶다.</p>
+  </div>
+</section>
+
+<section id="s9">
+  <div class="wrap faq">
+    <p class="kicker rv">자주 묻는 질문</p>
+    <h2 class="rv" style="--d:1">궁금한 것</h2>
+    <div class="rv" style="--d:2">
+      <details><summary>어떤 게임인가요?</summary><p>위에서 몰려오는 벌레를 피해 무당벌레로 오래 버티는 세로 화면 피하기 아케이드. 총을 쏘는 슈팅이 아니라 피하는 게임이다. 1초 버틸 때마다 10점, 벌레를 잡으면 20점. 최고 점수는 랭킹에 오른다.</p></details>
+      <details><summary>한 판은 얼마나 걸리나요?</summary><p>실력에 따라 다름. 레벨은 10단계이고, 약 200초가 지나면 BUG STORM, 약 250초에 마지막 단계가 시작된다.</p></details>
+      <details><summary>잎사귀와 코인은 뭐가 다른가요?</summary><p>잎사귀는 플레이하며 모으는 재화로, 아이템 강화에만 쓴다. 돈으로는 살 수 없다. 코인은 상점에서 사는 재화(테스트 결제)로, 게임오버 뒤 이어하기에 쓴다.</p></details>
+      <details><summary>어떤 기기에서 할 수 있나요?</summary><p>휴대폰과 PC의 웹 브라우저. 설치는 필요 없다. 휴대폰은 세로로 들고 하는 것을 권장.</p></details>
+      <details><summary>가격은 얼마인가요?</summary><p>무료. 상점의 스킨, 맵, 광고 제거, 코인은 수업 실습용 테스트 결제라 실제로 돈이 나가지 않는다. 광고도 수업 실습용 테스트 광고.</p></details>
+      <details><summary>의견은 어디로 보내나요?</summary><p>메일로 보내 주세요: <a href="mailto:hyn335@g.shingu.ac.kr?subject=BugsBugs%20%EC%9D%98%EA%B2%AC">hyn335@g.shingu.ac.kr</a>. 버그, 어려웠던 레벨, 갖고 싶은 스킨 무엇이든.</p></details>
+    </div>
+  </div>
+</section>
+
+<section id="s10" class="alt">
+  <div class="wrap play">
+    <h2 class="rv">지금 한 판?</h2>
+    <p class="muted rv" style="--d:1">설치 없이 휴대폰·PC 브라우저에서 바로. 닉네임을 정하면 시작.</p>
+    <div class="parade" aria-hidden="true">
+      <div class="spr" data-sheet="skin0" data-n="3" style="animation-delay:0s"></div>
+      <div class="spr" data-sheet="skin4" data-n="3" style="animation-delay:-2.6s"></div>
+      <div class="spr" data-sheet="skin2" data-n="3" style="animation-delay:-5.2s"></div>
+      <div class="spr" data-sheet="skin1" data-n="3" style="animation-delay:-7.8s"></div>
+      <div class="spr" data-sheet="skin3" data-n="3" style="animation-delay:-10.4s"></div>
+      <div class="spr" data-sheet="skin5" data-n="3" style="animation-delay:-13s"></div>
+    </div>
+    <div class="row rv" style="--d:2">
+      <a class="btn" href="https://networkmiddleproject-bugsbugs.hyn335.workers.dev/">▶ 지금 플레이하기</a>
+      <a class="btn ghost" href="mailto:hyn335@g.shingu.ac.kr?subject=BugsBugs%20%EC%9D%98%EA%B2%AC">의견 보내기</a>
+    </div>
   </div>
 </section>
 
 <footer>
   <div class="wrap">
-    <span>수업 과제로 만든 게임. 이 페이지의 이미지는 모두 게임 속 그림과 실제 게임 화면.</span>
+    <span>수업 과제로 만든 게임. 이 페이지의 그림은 모두 게임 속 그림과 실제 게임 화면.</span>
     <a href="privacy.html">개인정보 처리방침</a>
     <a href="terms.html">이용약관</a>
+    <a href="mailto:hyn335@g.shingu.ac.kr">의견 보내기</a>
     <span>글꼴: 주아체 (Google Fonts, SIL OFL 1.1)</span>
   </div>
 </footer>
 
-<div class="bar">
+<div class="bar" id="bar">
   <span class="title">BugsBugs</span>
   <a class="btn" href="https://networkmiddleproject-bugsbugs.hyn335.workers.dev/">지금 플레이하기</a>
 </div>
 
 <nav class="thread" aria-label="섹션 이동">
-  <a href="#s1" aria-label="첫 화면"></a>
-  <a href="#s2" aria-label="소개"></a>
-  <a href="#s3" aria-label="특징"></a>
-  <a href="#s4" aria-label="한 판의 흐름"></a>
-  <a href="#s5" aria-label="로드맵"></a>
-  <a href="#s6" aria-label="자주 묻는 질문"></a>
-  <a href="#s7" aria-label="지금 플레이하기"></a>
+  <a href="#s1"><span>처음</span></a>
+  <a href="#s2"><span>소개</span></a>
+  <a href="#s3"><span>특징</span></a>
+  <a href="#s4"><span>벌레 도감</span></a>
+  <a href="#s5"><span>아이템과 강화</span></a>
+  <a href="#s6"><span>꾸미기</span></a>
+  <a href="#s7"><span>한 판의 흐름</span></a>
+  <a href="#s8"><span>로드맵</span></a>
+  <a href="#s9"><span>자주 묻는 질문</span></a>
+  <a href="#s10"><span>플레이</span></a>
 </nav>
 
 <script>
-  // 지금 보고 있는 섹션의 점을 무당벌레 노랑으로
+(function () {
+  var reduce = document.documentElement.classList.contains("calm");
+  var SP = "images/sprites/";
+
+  // ── 게임 그림 (스프라이트 시트) : 걷는 순서 0,1,0,2 (게임과 같음), 꿈틀은 0,1,2,3
+  var sprs = [];
+  document.querySelectorAll(".spr[data-sheet]").forEach(function (el) {
+    el.style.backgroundImage = "url(" + SP + el.dataset.sheet + ".png)";
+    sprs.push(el);
+  });
+  function setFrame(el, f) {
+    var n = +el.dataset.n || 1;
+    el.style.backgroundPosition = (n > 1 ? (f / (n - 1)) * 100 : 0) + "% 0";
+  }
+  var tick = 0;
+  sprs.forEach(function (el) { setFrame(el, 0); });
+  if (!reduce) setInterval(function () {
+    tick++;
+    sprs.forEach(function (el) {
+      var n = +el.dataset.n;
+      if (n === 3) setFrame(el, [0, 1, 0, 2][tick % 4]);
+      else if (n === 4) setFrame(el, tick % 4);
+    });
+  }, 130);
+
+  // ── 떨어지는 잎 (첫 화면)
+  var lv = document.querySelector(".leaves");
+  if (!reduce) for (var i = 0; i < 9; i++) {
+    var l = document.createElement("i");
+    l.style.left = (Math.random() * 100) + "%";
+    l.style.setProperty("--dx", (Math.random() * 160 - 80) + "px");
+    l.style.setProperty("--rot", (Math.random() * 720 - 360) + "deg");
+    l.style.animationDuration = (9 + Math.random() * 9) + "s";
+    l.style.animationDelay = (-Math.random() * 16) + "s";
+    l.style.transform = "scale(" + (0.6 + Math.random() * 0.7) + ")";
+    lv.appendChild(l);
+  }
+
+  // ── 나타나기
+  var rio = new IntersectionObserver(function (es) {
+    es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("in"); rio.unobserve(e.target); } });
+  }, { threshold: 0.18, rootMargin: "0px 0px -6% 0px" });
+  document.querySelectorAll(".rv").forEach(function (el) { rio.observe(el); });
+
+  // ── 꾸미기 : 스킨 고르기
+  var stage = document.getElementById("stageBug"), stName = document.getElementById("stageName"), stDesc = document.getElementById("skinDesc");
+  document.querySelectorAll("#picker button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      document.querySelectorAll("#picker button").forEach(function (o) { o.setAttribute("aria-pressed", o === b ? "true" : "false"); });
+      stage.classList.add("swap");
+      setTimeout(function () {
+        stage.dataset.sheet = "skin" + b.dataset.skin;
+        stage.style.backgroundImage = "url(" + SP + "skin" + b.dataset.skin + ".png)";
+        stName.textContent = b.dataset.name; stDesc.textContent = b.dataset.desc;
+        stage.classList.remove("swap");
+      }, 180);
+    });
+  });
+
+  // ── 스크롤 : 위쪽 덩굴, 아래 바, 한 판의 흐름, 거미줄 점
+  var vineDone = document.querySelector(".vine .done"), vineBug = document.querySelector(".vine .bug");
+  var bar = document.getElementById("bar");
+  var track = document.getElementById("track"), fill = track.querySelector(".fill"), who = track.querySelector(".who");
+  var ticks = track.querySelectorAll(".tick"), scenes = document.querySelectorAll("#scenes > div");
+  var s7 = document.getElementById("s7");
+  function onScroll() {
+    var h = document.documentElement.scrollHeight - innerHeight;
+    var p = h > 0 ? scrollY / h : 0;
+    vineDone.style.width = (p * 100) + "%";
+    vineBug.style.left = "calc(" + (p * 100) + "% " + (p < 0.02 ? "+ 14px" : p > 0.98 ? "- 14px" : "+ 0px") + ")";
+    bar.classList.toggle("show", scrollY > innerHeight * 0.6);
+    // 한 판의 흐름 : 섹션이 화면 가운데를 지나는 만큼 0~100%
+    var r = s7.getBoundingClientRect();
+    var t = (innerHeight * 0.75 - r.top) / (r.height * 0.7);
+    t = Math.max(0, Math.min(1, t)) * 100;
+    if (innerWidth <= 960) t = 100;
+    fill.style.width = t + "%"; who.style.left = t + "%";
+    ticks.forEach(function (k) { k.classList.toggle("on", +k.dataset.at <= t + 0.1); });
+    scenes.forEach(function (s) { s.classList.toggle("on", +s.dataset.at <= t + 0.1); });
+  }
+  addEventListener("scroll", onScroll, { passive: true });
+  addEventListener("resize", onScroll);
+  onScroll();
+
   var dots = document.querySelectorAll(".thread a");
-  var io = new IntersectionObserver(function (entries) {
-    entries.forEach(function (e) {
+  var sio = new IntersectionObserver(function (es) {
+    es.forEach(function (e) {
       if (!e.isIntersecting) return;
       dots.forEach(function (d) { d.classList.toggle("on", d.getAttribute("href") === "#" + e.target.id); });
     });
-  }, { threshold: 0.5 });
-  document.querySelectorAll("section").forEach(function (s) { io.observe(s); });
+  }, { rootMargin: "-45% 0px -50% 0px" });
+  document.querySelectorAll("section").forEach(function (s) { sio.observe(s); });
+
+  // ── 아무 데나 누르면 쾅! (링크·버튼·미니 게임은 빼고)
+  if (!reduce) document.addEventListener("pointerdown", function (e) {
+    if (e.target.closest("a, button, summary, canvas, input")) return;
+    var k = document.createElement("div");
+    k.className = "kwang"; k.style.left = e.clientX + "px"; k.style.top = e.clientY + "px";
+    k.innerHTML = "<b>쾅!</b>";
+    document.body.appendChild(k);
+    setTimeout(function () { k.remove(); }, 650);
+  });
+
+  // ── 미니 게임 : 게임 그림 그대로, 피하고 눌러서 쾅
+  var cv = document.getElementById("demo"), ctx = cv.getContext("2d"), hint = document.getElementById("hint");
+  var W = 0, H = 0, dpr = 1;
+  function fit() {
+    var r = cv.getBoundingClientRect();
+    dpr = Math.min(devicePixelRatio || 1, 2);
+    W = r.width; H = r.height;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  fit(); addEventListener("resize", fit);
+
+  function img(name) { var m = new Image(); m.src = SP + name; return m; }
+  var G = { ground: img("ground-forest.jpg"), player: img("skin0.png"), flower: img("flower_pink.png"), petal: img("petal.png"), leaf: img("leaf.png") };
+  var KINDS = [
+    { m: img("beetle.png"), n: 3, s: 38, v: 110 },
+    { m: img("zigzag.png"), n: 3, s: 38, v: 95, zig: true },
+    { m: img("chaser.png"), n: 3, s: 36, v: 80, chase: true },
+    { m: img("ant.png"), n: 3, s: 30, v: 120 },
+    { m: img("dung.png"), n: 4, s: 50, v: 75, big: true }
+  ];
+  var pl = { x: 0, y: 0, a: 0, inv: 0, moving: false }, aim = null, bugs = [], fx = [], items = [];
+  var touched = false, score = 0, best = 0, spawnT = 0, itemT = 4, orbit = 0, cool = 0, t0 = 0, scroll = 0, frameT = 0, fr = 0, running = false;
+  function reset() { pl.x = W / 2; pl.y = H * 0.72; bugs = []; items = []; score = 0; }
+  reset();
+
+  function pos(e) { var r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+  cv.addEventListener("pointermove", function (e) { aim = pos(e); hint.style.opacity = 0; });
+  cv.addEventListener("pointerleave", function () { aim = null; });
+  cv.addEventListener("pointerdown", function (e) {
+    aim = pos(e); hint.style.opacity = 0;
+    if (cool > 0) return;
+    cool = 1.2;                                  // 방패 쾅
+    fx.push({ t: 0, x: pl.x, y: pl.y, ring: true });
+    bugs.forEach(function (b) { if (!b.dead && Math.hypot(b.x - pl.x, b.y - pl.y) < 95) kill(b); });
+  });
+
+  function kill(b) { b.dead = 0.001; score += 20; fx.push({ t: 0, x: b.x, y: b.y, txt: "+20" }); }
+
+  function drawSheet(m, n, f, x, y, s, ang, sx, sy) {
+    if (!m.complete || !m.naturalWidth) return;
+    var fw = m.naturalHeight;
+    ctx.save(); ctx.translate(x, y); if (ang) ctx.rotate(ang); ctx.scale(sx || 1, sy || 1);
+    ctx.drawImage(m, (f % n) * fw, 0, fw, fw, -s / 2, -s / 2, s, s);
+    ctx.restore();
+  }
+  function text(str, x, y, size, col) {
+    ctx.font = size + "px Jua, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.lineJoin = "round"; ctx.lineWidth = size * 0.22; ctx.strokeStyle = "#5A3A1E"; ctx.strokeText(str, x, y);
+    ctx.fillStyle = col; ctx.fillText(str, x, y);
+  }
+
+  function step(dt) {
+    scroll = (scroll + 26 * dt);
+    frameT += dt; if (frameT > 0.13) { frameT = 0; fr++; }
+    cool = Math.max(0, cool - dt); pl.inv = Math.max(0, pl.inv - dt); orbit = Math.max(0, orbit - dt);
+    score += dt * 10;
+
+    // 이동 : 가리키는 곳으로. 안 가리키면 알아서 피함
+    var tx = pl.x, ty = pl.y;
+    if (aim) { tx = aim.x; ty = aim.y; }
+    else {
+      ty = H * 0.72; var push = 0;
+      bugs.forEach(function (b) { if (!b.dead && b.y < pl.y + 10 && b.y > pl.y - 170) { var dx = pl.x - b.x; if (Math.abs(dx) < 70) push += (dx >= 0 ? 1 : -1) * (70 - Math.abs(dx)); } });
+      tx = pl.x + push * 1.4 + Math.sin(t0 * 0.7) * 20;
+    }
+    tx = Math.max(24, Math.min(W - 24, tx)); ty = Math.max(60, Math.min(H - 30, ty));
+    var dx = tx - pl.x, dy = ty - pl.y, d = Math.hypot(dx, dy), sp = 230 * dt;
+    pl.moving = d > 2;
+    if (d > 2) { var k = Math.min(1, sp / d); pl.x += dx * k; pl.y += dy * k; var want = Math.atan2(dx, -dy); pl.a += Math.atan2(Math.sin(want - pl.a), Math.cos(want - pl.a)) * Math.min(1, dt * 10); }
+
+    // 벌레
+    spawnT -= dt;
+    if (spawnT <= 0) {
+      spawnT = 0.55 + Math.random() * 0.45;
+      var kd = KINDS[Math.random() < 0.12 ? 4 : (Math.random() * 4) | 0];
+      bugs.push({ k: kd, x: 24 + Math.random() * (W - 48), y: -30, vx: kd.zig ? (Math.random() < 0.5 ? -60 : 60) : 0, v: kd.v * (0.85 + Math.random() * 0.4), dead: 0 });
+    }
+    bugs.forEach(function (b) {
+      if (b.dead) { b.dead += dt; return; }
+      b.y += b.v * dt;
+      if (b.k.zig) { b.x += b.vx * dt; if (b.x < 20 || b.x > W - 20) b.vx *= -1; }
+      if (b.k.chase) b.x += Math.sign(pl.x - b.x) * 30 * dt;
+      if (orbit > 0 && !b.k.big) for (var q = 0; q < 3; q++) {
+        var oa = t0 * 4 + q * 2.094, ox = pl.x + Math.cos(oa) * 46, oy = pl.y + Math.sin(oa) * 46;
+        if (Math.hypot(b.x - ox, b.y - oy) < 22) { kill(b); break; }
+      }
+      if (!b.dead && pl.inv <= 0 && Math.hypot(b.x - pl.x, b.y - pl.y) < b.k.s * 0.4 + 14) {
+        pl.inv = 1.4; best = Math.max(best, score); fx.push({ t: 0, x: pl.x, y: pl.y - 30, txt: "앗!" }); score = 0;
+      }
+    });
+    bugs = bugs.filter(function (b) { return b.y < H + 40 && (!b.dead || b.dead < 0.35); });
+
+    // 아이템 : 분홍 꽃 (먹으면 꽃잎이 돎)
+    itemT -= dt;
+    if (itemT <= 0) { itemT = 6 + Math.random() * 3; items.push({ x: 40 + Math.random() * (W - 80), y: -20, t: 0 }); }
+    items.forEach(function (it) {
+      it.t += dt; it.y += 70 * dt;
+      if (Math.hypot(it.x + Math.sin(it.t * 2) * 16 - pl.x, it.y - pl.y) < 30) { it.got = true; orbit = 3.5; fx.push({ t: 0, x: pl.x, y: pl.y - 34, txt: "꽃!" }); }
+    });
+    items = items.filter(function (it) { return !it.got && it.y < H + 30; });
+    fx.forEach(function (f) { f.t += dt; });
+    fx = fx.filter(function (f) { return f.t < 0.7; });
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    var g = G.ground;
+    if (g.complete && g.naturalWidth) {
+      var th = W * g.naturalHeight / g.naturalWidth, off = scroll % th;
+      for (var y = off - th; y < H; y += th) ctx.drawImage(g, 0, Math.floor(y), W, Math.ceil(th) + 1);
+    } else { ctx.fillStyle = "#4C7A33"; ctx.fillRect(0, 0, W, H); }
+
+    items.forEach(function (it) { drawSheet(G.flower, 1, 0, it.x + Math.sin(it.t * 2) * 16, it.y, 34, Math.sin(it.t * 3) * 0.3); });
+    bugs.forEach(function (b) {
+      var sq = b.dead ? Math.max(0.05, 1 - b.dead / 0.35) : 1;     // 게임처럼 납작하게 찌그러지며 사라짐
+      ctx.globalAlpha = b.dead ? sq : 1;
+      drawSheet(b.k.m, b.k.n, fr, b.x, b.y, b.k.s, 0, 1 + (1 - sq) * 0.6, sq);
+      ctx.globalAlpha = 1;
+    });
+    if (orbit > 0) for (var q = 0; q < 3; q++) {
+      var oa = t0 * 4 + q * 2.094;
+      ctx.globalAlpha = orbit < 0.5 ? orbit / 0.5 : 1;
+      drawSheet(G.petal, 1, 0, pl.x + Math.cos(oa) * 46, pl.y + Math.sin(oa) * 46, 26, oa + Math.PI / 2);
+      ctx.globalAlpha = 1;
+    }
+    if (!(pl.inv > 0 && Math.floor(pl.inv * 10) % 2)) drawSheet(G.player, 3, pl.moving ? [0, 1, 0, 2][fr % 4] : 0, pl.x, pl.y, 48, pl.a);
+    if (cool > 0) { ctx.strokeStyle = "rgba(255,246,220,.55)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(pl.x, pl.y, 30, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - cool / 1.2)); ctx.stroke(); }
+    fx.forEach(function (f) {
+      var a = 1 - f.t / 0.7;
+      if (f.ring) { ctx.strokeStyle = "rgba(255,213,74," + a + ")"; ctx.lineWidth = 5 * a + 1; ctx.beginPath(); ctx.arc(f.x, f.y, 20 + f.t * 140, 0, Math.PI * 2); ctx.stroke(); if (f.t < 0.45) text("쾅!", f.x, f.y - 46 - f.t * 30, 30, "#FFD54A"); }
+      else { ctx.globalAlpha = a; text(f.txt, f.x, f.y - f.t * 40, f.txt === "+20" ? 18 : 22, f.txt === "+20" ? "#FFF6DC" : "#FFD54A"); ctx.globalAlpha = 1; }
+    });
+    text("점수 " + Math.floor(score), 66, 26, 20, "#FFF6DC");
+    if (best > 0) { ctx.font = "13px Jua, sans-serif"; ctx.fillStyle = "rgba(255,246,220,.8)"; ctx.textAlign = "right"; ctx.fillText("최고 " + Math.floor(best), W - 16, 27); }
+  }
+
+  var last = 0;
+  function loop(ts) {
+    if (!running) return;
+    var dt = Math.min(0.05, (ts - (last || ts)) / 1000); last = ts; t0 += dt;
+    step(dt); draw();
+    requestAnimationFrame(loop);
+  }
+  // 화면에 보일 때만 돌림 (배터리 아끼기)
+  new IntersectionObserver(function (es) {
+    var vis = es[0].isIntersecting;
+    if (vis && !running && (!reduce || touched)) { running = true; last = 0; requestAnimationFrame(loop); }
+    if (!vis) running = false;
+  }, { threshold: 0.1 }).observe(cv);
+  if (reduce) {   // 움직임 줄이기 : 멈춘 화면을 보여 주고, 직접 만지면 그때 시작
+    G.ground.onload = draw; setTimeout(draw, 300);
+    cv.addEventListener("pointerdown", function () {
+      if (running) return;
+      touched = true; running = true; last = 0; requestAnimationFrame(loop);
+    });
+  }
+})();
 </script>
 </body>
 </html>
