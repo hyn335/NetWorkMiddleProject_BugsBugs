@@ -101,6 +101,7 @@
 ## 발표 자료 / 노션 (claude.ai)
 - **역기획서 (Claude Docs)**: https://claude.ai/artifact/WJwcRjCe8KFjRGC24mYcq8 — 12개 장 (개요 ~ 향후 계획, 화면 흐름 도표)
 - **기말 프로토타입 발표 덱 (7장)**: https://claude.ai/artifact/7p9LvehgnKexdUnM6QLc6W — 표지 / 소개 / 조작 / 프로토타입에 들어간 것 / 상점 / 시연(QR) / 감사. 사용자가 직접 고친 슬라이드가 있으니 고치기 전에 꼭 다시 읽기. 상점 슬라이드는 예전 구조 (DummyStore·현금 맵) 라 구조 바꾸면 같이 고칠 것
+- **AI 활용 수업 기말 발표 덱 (랜딩페이지·기획노트, 9장, 2026-12-15)**: https://claude.ai/artifact/KkVtmxo44hTaNFUUwezhZd — 게임 시연 발표(네트워크 수업)와 다른 수업. 표지 / 제출물 / 만든 순서 / 피드백 전후 첫 화면 / 피드백 24·16·5 / 분류 표 / 벌레 도감·꾸미기 / 게임처럼 움직이는 효과 / 시연·감사. 슬라이드 → Share › Export 로 pptx
 - 중간 발표 덱: https://claude.ai/artifact/BmyobsAHV2L38H5621s85o
 - 11강 발표 덱 (자세한 버전, 11장→ 사용자가 과제 체크 슬라이드 지움): https://claude.ai/artifact/YFC96RgZNawg3Lx361uuRv
 - **11강 발표 덱 (간단, 실제 발표용)**: https://claude.ai/artifact/R8HNTWcy7kEpopxrxxvD4j — 6장: 표지+QR / 이번에 한 것 / 광고 보고 이어하기 / 전면 광고·회색 버튼 / 빌드 시연+QR / 감사합니다. 사용자는 구조 설명 없이 "한 것 + 시연"만 원함
