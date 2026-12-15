@@ -17,10 +17,10 @@ public partial class BugsBugsGame
     class SkinDef { public string id, name, desc, product; public int art; }
     static readonly SkinDef[] Skins = {
         new SkinDef { id = "basic",   name = "노란 무당벌레", desc = "기본 스킨",          product = null,           art = 0 },
-        new SkinDef { id = "bee",     name = "꿀벌",       desc = "복슬복슬, 날개가 파닥파닥", product = "skin_bee",     art = 4 },
-        new SkinDef { id = "firefly", name = "반딧불이",   desc = "꼬리에서 빛이 나요",       product = "skin_firefly", art = 2 },
+        new SkinDef { id = "bee",     name = "꿀벌",       desc = "줄무늬, 날개가 파닥파닥", product = "skin_bee",     art = 4 },
+        new SkinDef { id = "firefly", name = "반딧불이",   desc = "꼬리 등불이 반짝반짝",       product = "skin_firefly", art = 2 },
         new SkinDef { id = "stag",    name = "사슴벌레",   desc = "커다란 집게턱",           product = "skin_stag",    art = 1 },
-        new SkinDef { id = "gold",    name = "황금 풍뎅이", desc = "번쩍이는 금속 갑옷",       product = "skin_gold",    art = 3 },
+        new SkinDef { id = "gold",    name = "황금 풍뎅이", desc = "왕관과 하트 보석",       product = "skin_gold",    art = 3 },
         new SkinDef { id = "rhino",   name = "장수풍뎅이", desc = "거대한 뿔, 숲의 왕",       product = "skin_rhino",   art = 5 },
     };
     bool customPlayerArt;                                   // Resources/BugsBugs/Player.png 를 쓰면 스킨 없음

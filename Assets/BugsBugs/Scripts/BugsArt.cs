@@ -163,38 +163,65 @@ public static class BugsArt
         return col;
     }
 
-    // 상점 스킨들 : 무당벌레가 아니라 아예 다른 벌레로 바뀜 (능력치는 같고 그림만 다름)
-    // 1 사슴벌레 / 2 반딧불이 / 3 황금 풍뎅이 / 4 꿀벌 / 5 장수풍뎅이. 눈은 모두 같은 귀여운 눈이라 주인공 느낌은 유지
+    // 상점 스킨들 : 게임과 같은 귀여운 그림체 (굵은 갈색 테두리, 납작한 색, 큰 눈, 볼터치, 통통한 다리)
+    // 대신 몸 모양은 벌레마다 확실히 다르게 (집게턱, 뿔, 날개, 빛나는 꼬리, 왕관)
+    // 1 사슴벌레 / 2 반딧불이 / 3 황금 풍뎅이 / 4 꿀벌 / 5 장수풍뎅이. 능력치는 같고 그림만 다름
+    static readonly Color SkinLine = new Color(0.231f, 0.165f, 0.133f, 1f);   // #3B2A22
+
     static Color LadybugSkinned(Vector2 p, float s0, System.Func<float, float, Vector2> P0, float phase, int skin)
     {
-        // 뿔·집게턱이 그림 밖으로 안 나가게 전체를 88% 로 줄여 그림
-        const float k = 0.88f;
+        const float k = 0.9f;   // 뿔·턱이 그림 밖으로 안 나가게 조금 줄임
         float s = s0 * k;
         System.Func<float, float, Vector2> P = (u, v) => P0(u * k, v * k);
         switch (skin)
         {
-            case 1: return SkinStag(p, s, P, phase);
-            case 2: return SkinFirefly(p, s, P, phase);
-            case 3: return SkinScarab(p, s, P, phase);
-            case 4: return SkinBee(p, s, P, phase);
-            default: return SkinRhino(p, s, P, phase);
+            case 1: return ChibiStag(p, s, P, phase);
+            case 2: return ChibiFirefly(p, s, P, phase);
+            case 3: return ChibiScarab(p, s, P, phase);
+            case 4: return ChibiBee(p, s, P, phase);
+            default: return ChibiRhino(p, s, P, phase);
         }
     }
 
-    // 반질반질한 껍질 : 타원을 반구로 보고 빛(왼쪽 위)을 받은 밝기 + 하얀 반사광
-    static Color Gloss(Color baseC, Vector2 p, Vector2 c, float rx, float ry, float spec, float power)
+    // ---------- 공통 도우미
+    // 테두리 + 위가 밝고 아래가 살짝 어두운 납작한 색
+    static Color Fill(Color col, Vector2 p, float sdf, Color c, float top, float bottom, float line)
     {
-        float qx = (p.x - c.x) / rx, qy = (p.y - c.y) / ry;
-        float nz = Mathf.Sqrt(Mathf.Max(0f, 1f - qx * qx - qy * qy));
-        Vector3 n = new Vector3(qx, qy, nz);
-        Vector3 L = new Vector3(-0.45f, 0.55f, 0.7f).normalized;
-        Vector3 H = (L + Vector3.forward).normalized;
-        float diff = Mathf.Max(0f, Vector3.Dot(n, L));
-        float sp = Mathf.Pow(Mathf.Max(0f, Vector3.Dot(n, H)), power) * spec;
-        Color o = Shade(baseC, 0.42f + 0.78f * diff);
-        o = Color.Lerp(o, Color.white, Mathf.Clamp01(sp));
-        o.a = baseC.a;
-        return o;
+        col = Paint(col, SkinLine, sdf - line);
+        float t = Mathf.Clamp01((top - p.y) / Mathf.Max(1f, top - bottom));
+        return Paint(col, Shade(c, Mathf.Lerp(1.06f, 0.86f, t)), sdf);
+    }
+
+    static Color Blob(Color col, Vector2 p, Vector2 c, float rx, float ry, float a, float clip)
+    {
+        return Paint(col, new Color(1f, 1f, 1f, a), Mathf.Max(Ellipse(p, c, rx, ry), clip));
+    }
+
+    static Color ChibiLegs(Color col, Vector2 p, float s, System.Func<float, float, Vector2> P, float phase, float top, float gap, float reach)
+    {
+        for (int side = -1; side <= 1; side += 2)
+            for (int j = 0; j < 3; j++)
+            {
+                Vector2 a = P(side * 0.2f, top - gap * j);
+                Vector2 e = P(side * reach, top + 0.04f - (gap + 0.04f) * j);
+                e = Swing(a, e, phase * LegSwing * Tripod(side, j) * side);
+                col = Paint(col, SkinLine, Capsule(p, a, e, 0.032f * s));
+                col = Paint(col, SkinLine, Circle(p, e, 0.038f * s));   // 동글한 발끝
+            }
+        return col;
+    }
+
+    static Color CuteFace(Color col, Vector2 p, float s, System.Func<float, float, Vector2> P, float ex, float ey, float er, bool blush)
+    {
+        Color d = Hex("#2E2A33");
+        col = Eye(col, p, P(-ex, ey), er * s, er * 1.08f * s, new Vector2(0f, 1f), d, s);
+        col = Eye(col, p, P(ex, ey), er * s, er * 1.08f * s, new Vector2(0f, 1f), d, s);
+        if (blush)
+        {
+            col = Paint(col, new Color(1f, 0.45f, 0.5f, 0.55f), Ellipse(p, P(-ex - 0.035f, ey - 0.085f), 0.035f * s, 0.022f * s));
+            col = Paint(col, new Color(1f, 0.45f, 0.5f, 0.55f), Ellipse(p, P(ex + 0.035f, ey - 0.085f), 0.035f * s, 0.022f * s));
+        }
+        return col;
     }
 
     // 빛 번짐 (몸 뒤에 은은하게)
@@ -206,31 +233,6 @@ public static class BugsArt
         return Paint(col, g, -1f);
     }
 
-    // 다리 6개 (걸음 애니메이션 같음)
-    static Color Legs(Color col, Vector2 p, float s, System.Func<float, float, Vector2> P, float phase, Color c, float r, float reach, float top, float gap)
-    {
-        for (int side = -1; side <= 1; side += 2)
-            for (int k = 0; k < 3; k++)
-            {
-                Vector2 a = P(side * 0.2f, top - gap * k);
-                Vector2 m = P(side * (reach - 0.08f), top + 0.03f - (gap + 0.03f) * k);
-                Vector2 e = P(side * reach, top + 0.06f - (gap + 0.05f) * k);
-                float sw = phase * LegSwing * Tripod(side, k) * side;
-                m = Swing(a, m, sw); e = Swing(a, e, sw);
-                col = Paint(col, c, Capsule(p, a, m, r));
-                col = Paint(col, c, Capsule(p, m, e, r * 0.8f));
-            }
-        return col;
-    }
-
-    static Color TwoEyes(Color col, Vector2 p, float s, System.Func<float, float, Vector2> P, float ex, float ey, float r)
-    {
-        Color d = Hex("#2E2A33");
-        col = Eye(col, p, P(-ex, ey), r * s, r * 1.08f * s, new Vector2(0f, 1f), d, s);
-        col = Eye(col, p, P(ex, ey), r * s, r * 1.08f * s, new Vector2(0f, 1f), d, s);
-        return col;
-    }
-
     static Color Sparkle(Color col, Vector2 p, Vector2 c, float a, float w)
     {
         col = Paint(col, Color.white, Capsule(p, c + new Vector2(-a, 0f), c + new Vector2(a, 0f), w));
@@ -238,238 +240,173 @@ public static class BugsArt
         return col;
     }
 
-    // ---------------------------------------------------------------- 1. 사슴벌레 : 커다란 집게턱
-    static Color SkinStag(Vector2 p, float s, System.Func<float, float, Vector2> P, float phase)
+    // ---------- 1. 사슴벌레 : 몸보다 큰 통통한 집게턱
+    static Color ChibiStag(Vector2 p, float s, System.Func<float, float, Vector2> P, float phase)
     {
-        Color line = Hex("#120A06"), body = Hex("#3A2016"), jaw = Hex("#8A3F1C"), leg = Hex("#1E120C");
         Color col = Clear;
-        col = Legs(col, p, s, P, phase, leg, 0.026f * s, 0.45f, 0.04f, 0.15f);
+        float ln = 0.026f * s;
+        col = ChibiLegs(col, p, s, P, phase, 0.02f, 0.15f, 0.42f);
 
-        // 집게턱 (안쪽으로 휘고 가운데 이빨 하나)
+        // 집게턱 : 굵은 초승달 두 개 + 안쪽 동글 이빨
         for (int side = -1; side <= 1; side += 2)
         {
-            Vector2 a = P(side * 0.1f, 0.3f), b = P(side * 0.22f, 0.4f), c = P(side * 0.2f, 0.48f), d = P(side * 0.07f, 0.5f);
-            Vector2 t0 = P(side * 0.2f, 0.43f), t1 = P(side * 0.12f, 0.44f);
-            float jl = Mathf.Min(Mathf.Min(Capsule(p, a, b, 0.05f * s), Capsule(p, b, c, 0.042f * s)), Mathf.Min(Capsule(p, c, d, 0.03f * s), Capsule(p, t0, t1, 0.022f * s)));
-            col = Paint(col, line, jl - 0.014f * s);
-            col = Paint(col, jaw, jl);
-            col = Paint(col, new Color(1f, 0.8f, 0.6f, 0.45f), Capsule(p, P(side * 0.12f, 0.33f), P(side * 0.18f, 0.39f), 0.012f * s));
+            float jw = Mathf.Min(Capsule(p, P(side * 0.1f, 0.3f), P(side * 0.25f, 0.39f), 0.06f * s), Capsule(p, P(side * 0.25f, 0.39f), P(side * 0.13f, 0.47f), 0.045f * s));
+            jw = Mathf.Min(jw, Circle(p, P(side * 0.16f, 0.41f), 0.03f * s));
+            col = Fill(col, p, jw, Hex("#C9773F"), P(0f, 0.5f).y, P(0f, 0.3f).y, ln);
+            col = Blob(col, p, P(side * 0.21f, 0.4f), 0.025f * s, 0.015f * s, 0.6f, jw);
         }
-
-        // 머리 (넓적)
-        Vector2 hc = P(0f, 0.25f);
-        col = Paint(col, line, Ellipse(p, hc, 0.21f * s, 0.1f * s));
-        col = Paint(col, Gloss(body, p, hc, 0.19f * s, 0.085f * s, 0.6f, 20f), Ellipse(p, hc, 0.19f * s, 0.085f * s));
-        // 앞가슴
-        Vector2 tc = P(0f, 0.1f);
-        col = Paint(col, line, Ellipse(p, tc, 0.27f * s, 0.11f * s));
-        col = Paint(col, Gloss(body, p, tc, 0.25f * s, 0.095f * s, 0.7f, 22f), Ellipse(p, tc, 0.25f * s, 0.095f * s));
-        // 등껍질 (길쭉)
-        Vector2 sc = P(0f, -0.2f);
-        float rx = 0.27f * s, ry = 0.28f * s;
-        col = Paint(col, line, Ellipse(p, sc, rx + 0.022f * s, ry + 0.022f * s));
-        float shell = Ellipse(p, sc, rx, ry);
-        col = Paint(col, Gloss(body, p, sc + new Vector2(0f, 0.05f * s), rx, ry * 1.1f, 0.9f, 26f), shell);
-        col = Paint(col, line, Mathf.Max(Capsule(p, P(0f, 0.02f), P(0f, -0.5f), 0.011f * s), shell));
-
-        return TwoEyes(col, p, s, P, 0.15f, 0.27f, 0.052f);
+        // 몸 (둥근 사각형 느낌 : 타원 두 개)
+        float body = Ellipse(p, P(0f, -0.15f), 0.29f * s, 0.29f * s);
+        col = Fill(col, p, body, Hex("#7A4A34"), P(0f, 0.14f).y, P(0f, -0.44f).y, ln);
+        col = Paint(col, SkinLine, Mathf.Max(Capsule(p, P(0f, 0.08f), P(0f, -0.44f), 0.011f * s), body));
+        col = Blob(col, p, P(-0.14f, -0.04f), 0.07f * s, 0.045f * s, 0.45f, body);
+        // 넓적한 머리
+        float head = Ellipse(p, P(0f, 0.2f), 0.24f * s, 0.14f * s);
+        col = Fill(col, p, head, Hex("#5A3526"), P(0f, 0.34f).y, P(0f, 0.06f).y, ln);
+        col = Blob(col, p, P(-0.12f, 0.26f), 0.04f * s, 0.022f * s, 0.4f, head);
+        return CuteFace(col, p, s, P, 0.1f, 0.23f, 0.062f, true);
     }
 
-    // ---------------------------------------------------------------- 2. 반딧불이 : 가는 몸, 주황 방패, 빛나는 꼬리
-    static Color SkinFirefly(Vector2 p, float s, System.Func<float, float, Vector2> P, float phase)
+    // ---------- 2. 반딧불이 : 꼬리에 동그란 등불
+    static Color ChibiFirefly(Vector2 p, float s, System.Func<float, float, Vector2> P, float phase)
     {
-        Color line = Hex("#15121A"), wingC = Hex("#2F2A3A"), edge = Hex("#C9A86A"), shield = Hex("#F07A34");
         Color col = Clear;
-        float pulse = 0.85f + 0.15f * phase;  // 걸음마다 빛이 살짝 일렁임
-        col = Glow(col, p, P(0f, -0.36f), 0.5f * s, new Color(0.8f, 1f, 0.3f, 1f), 1.5f * pulse);
-        col = Legs(col, p, s, P, phase, line, 0.018f * s, 0.38f, 0.06f, 0.14f);
+        float ln = 0.026f * s;
+        float pulse = 0.85f + 0.15f * phase;
+        col = Glow(col, p, P(0f, -0.36f), 0.42f * s, new Color(0.9f, 1f, 0.4f, 1f), 1.6f * pulse);
+        col = ChibiLegs(col, p, s, P, phase, 0.08f, 0.13f, 0.36f);
 
-        // 더듬이 (길게)
+        // 더듬이 (끝이 동글게 말림)
         for (int side = -1; side <= 1; side += 2)
         {
-            col = Paint(col, line, Capsule(p, P(side * 0.04f, 0.36f), P(side * 0.11f, 0.44f), 0.014f * s));
-            col = Paint(col, line, Capsule(p, P(side * 0.11f, 0.44f), P(side * 0.2f, 0.47f), 0.012f * s));
+            col = Paint(col, SkinLine, Capsule(p, P(side * 0.05f, 0.36f), P(side * 0.14f, 0.47f), 0.016f * s));
+            col = Paint(col, SkinLine, Circle(p, P(side * 0.16f, 0.47f), 0.03f * s));
+            col = Paint(col, Hex("#FF9A4A"), Circle(p, P(side * 0.16f, 0.47f), 0.016f * s));
         }
-
-        // 빛나는 꼬리 (날개 밖으로 나옴)
-        Vector2 lc = P(0f, -0.35f);
-        col = Paint(col, Hex("#B8D838"), Ellipse(p, lc, 0.15f * s, 0.13f * s));
-        col = Paint(col, Hex("#F2FF7A"), Ellipse(p, lc + new Vector2(0f, -0.01f * s), 0.12f * s, 0.1f * s));
-        col = Paint(col, new Color(1f, 1f, 0.9f, 0.95f), Ellipse(p, lc + new Vector2(0f, -0.02f * s), 0.065f * s, 0.05f * s));
-        for (int k = 0; k < 2; k++)
-            col = Paint(col, new Color(0.55f, 0.65f, 0.1f, 0.5f), Mathf.Max(Mathf.Abs(p.y - P(0f, -0.3f - 0.07f * k).y) - 0.006f * s, Ellipse(p, lc, 0.15f * s, 0.13f * s)));
-
-        // 날개 두 장 (꼬리 쪽이 살짝 벌어짐)
-        for (int side = -1; side <= 1; side += 2)
-        {
-            Vector2 wc = P(side * 0.1f, -0.02f);
-            float ang = side * -6f * Mathf.Deg2Rad;
-            Vector2 d = p - wc;
-            Vector2 q = new Vector2(d.x * Mathf.Cos(ang) + d.y * Mathf.Sin(ang), -d.x * Mathf.Sin(ang) + d.y * Mathf.Cos(ang));
-            float w = Ellipse(q, Vector2.zero, 0.115f * s, 0.22f * s);
-            col = Paint(col, line, w - 0.016f * s);
-            col = Paint(col, edge, w);
-            col = Paint(col, Gloss(wingC, q, new Vector2(0.02f * s * side, 0.04f * s), 0.11f * s, 0.22f * s, 0.5f, 18f), Ellipse(q, new Vector2(side * 0.01f * s, 0f), 0.09f * s, 0.205f * s));
-        }
-
-        // 앞가슴 방패 (머리를 덮음) + 빨간 점 두 개
-        Vector2 hc = P(0f, 0.24f);
-        col = Paint(col, line, Ellipse(p, hc, 0.17f * s, 0.12f * s));
-        col = Paint(col, Gloss(shield, p, hc, 0.155f * s, 0.105f * s, 0.5f, 16f), Ellipse(p, hc, 0.155f * s, 0.105f * s));
-        col = Paint(col, Hex("#C2301E"), Circle(p, P(-0.06f, 0.23f), 0.03f * s));
-        col = Paint(col, Hex("#C2301E"), Circle(p, P(0.06f, 0.23f), 0.03f * s));
-
-
-        // 반짝이 (꼬리 빛 주변)
-        col = Sparkle(col, p, P(-0.3f, -0.38f), 0.035f * s, 0.008f * s);
-        col = Sparkle(col, p, P(0.3f, -0.26f), 0.028f * s, 0.007f * s);
-        col = Sparkle(col, p, P(0.2f, -0.46f), 0.022f * s, 0.006f * s);
-
-        return TwoEyes(col, p, s, P, 0.08f, 0.34f, 0.055f);
+        // 등불 꼬리
+        float lamp = Circle(p, P(0f, -0.34f), 0.15f * s);
+        col = Paint(col, SkinLine, lamp - ln);
+        col = Paint(col, Hex("#E8FF6A"), lamp);
+        col = Paint(col, Hex("#FFFFD8"), Circle(p, P(-0.03f, -0.31f), 0.075f * s));
+        // 날개 (짙은 남색 + 크림색 테, 가운데 갈라짐)
+        float body = Ellipse(p, P(0f, -0.04f), 0.23f * s, 0.27f * s);
+        col = Fill(col, p, body, Hex("#4A4370"), P(0f, 0.23f).y, P(0f, -0.31f).y, ln);
+        col = Paint(col, Hex("#F3D9A4"), Mathf.Max(Mathf.Abs(Ellipse(p, P(0f, -0.04f), 0.2f * s, 0.24f * s)) - 0.012f * s, body));
+        col = Paint(col, SkinLine, Mathf.Max(Capsule(p, P(0f, 0.2f), P(0f, -0.32f), 0.011f * s), body));
+        col = Blob(col, p, P(-0.1f, 0.06f), 0.05f * s, 0.035f * s, 0.45f, body);
+        // 주황 머리
+        float head = Circle(p, P(0f, 0.25f), 0.15f * s);
+        col = Fill(col, p, head, Hex("#FF9A4A"), P(0f, 0.4f).y, P(0f, 0.1f).y, ln);
+        col = Blob(col, p, P(-0.07f, 0.3f), 0.035f * s, 0.022f * s, 0.5f, head);
+        // 반짝
+        col = Sparkle(col, p, P(-0.33f, -0.4f), 0.035f * s, 0.009f * s);
+        col = Sparkle(col, p, P(0.32f, -0.28f), 0.028f * s, 0.008f * s);
+        return CuteFace(col, p, s, P, 0.07f, 0.28f, 0.058f, true);
     }
 
-    // ---------------------------------------------------------------- 3. 황금 풍뎅이 : 금속 광택, 톱니 머리, 갈퀴 앞다리
-    static Color SkinScarab(Vector2 p, float s, System.Func<float, float, Vector2> P, float phase)
+    // ---------- 3. 황금 풍뎅이 : 금빛 + 가운데 보석 + 왕관
+    static Color ChibiScarab(Vector2 p, float s, System.Func<float, float, Vector2> P, float phase)
     {
-        Color line = Hex("#4A2A00"), gold = Hex("#E8A800"), leg = Hex("#7A4A00");
         Color col = Clear;
-        col = Glow(col, p, P(0f, -0.04f), 0.52f * s, new Color(1f, 0.82f, 0.25f, 1f), 0.7f);
-        col = Legs(col, p, s, P, phase, leg, 0.026f * s, 0.45f, 0.08f, 0.16f);
-        // 앞다리 갈퀴 (톱니 두 개)
-        for (int side = -1; side <= 1; side += 2)
-        {
-            col = Paint(col, leg, Capsule(p, P(side * 0.22f, 0.2f), P(side * 0.36f, 0.33f), 0.03f * s));
-            col = Paint(col, leg, Capsule(p, P(side * 0.29f, 0.26f), P(side * 0.34f, 0.24f), 0.016f * s));
-            col = Paint(col, leg, Capsule(p, P(side * 0.33f, 0.3f), P(side * 0.39f, 0.29f), 0.016f * s));
-        }
+        float ln = 0.026f * s;
+        col = Glow(col, p, P(0f, -0.05f), 0.52f * s, new Color(1f, 0.85f, 0.3f, 1f), 0.65f);
+        col = ChibiLegs(col, p, s, P, phase, 0.06f, 0.16f, 0.43f);
 
-        // 머리 (앞이 톱니)
-        Vector2 hc = P(0f, 0.27f);
-        float head = Ellipse(p, hc, 0.15f * s, 0.09f * s);
-        for (int t = -1; t <= 1; t += 2) head = Mathf.Min(head, Capsule(p, P(t * 0.05f, 0.33f), P(t * 0.08f, 0.39f), 0.02f * s)); // 머리 앞 작은 뿔 두 개
-        col = Paint(col, line, head - 0.014f * s);
-        col = Paint(col, Gloss(gold, p, hc, 0.16f * s, 0.11f * s, 1f, 30f), head);
-
-        // 앞가슴
-        Vector2 tc = P(0f, 0.14f);
-        col = Paint(col, line, Ellipse(p, tc, 0.28f * s, 0.12f * s));
-        col = Paint(col, Gloss(gold, p, tc, 0.26f * s, 0.105f * s, 1f, 34f), Ellipse(p, tc, 0.26f * s, 0.105f * s));
-
-        // 등껍질 (넓고 둥글게, 세로 홈)
-        Vector2 sc = P(0f, -0.15f);
-        float rx = 0.33f * s, ry = 0.3f * s;
-        col = Paint(col, line, Ellipse(p, sc, rx + 0.024f * s, ry + 0.024f * s));
-        float shell = Ellipse(p, sc, rx, ry);
-        col = Paint(col, Gloss(gold, p, sc, rx, ry, 1f, 40f), shell);
-        foreach (float gx in new[] { -0.2f, -0.1f, 0.1f, 0.2f })
-            col = Paint(col, new Color(0.45f, 0.26f, 0f, 0.35f), Mathf.Max(Mathf.Abs(p.x - P(gx, 0f).x) - 0.006f * s, shell));
-        col = Paint(col, line, Mathf.Max(Capsule(p, P(0f, 0.06f), P(0f, -0.5f), 0.012f * s), shell));
-
-        col = Sparkle(col, p, P(-0.16f, -0.02f), 0.07f * s, 0.009f * s);
-        col = Sparkle(col, p, P(0.22f, -0.3f), 0.045f * s, 0.007f * s);
-        col = Sparkle(col, p, P(0.33f, 0.2f), 0.035f * s, 0.006f * s);
-        col = Sparkle(col, p, P(-0.36f, -0.3f), 0.03f * s, 0.006f * s);
-
-        return TwoEyes(col, p, s, P, 0.1f, 0.29f, 0.052f);
+        // 넓은 등 (두 장이 살짝 갈라진 모양)
+        float body = Ellipse(p, P(0f, -0.12f), 0.33f * s, 0.3f * s);
+        col = Fill(col, p, body, Hex("#FFC531"), P(0f, 0.18f).y, P(0f, -0.42f).y, ln);
+        col = Paint(col, Hex("#E89A12"), Mathf.Max(Mathf.Abs(Ellipse(p, P(0f, -0.12f), 0.27f * s, 0.24f * s)) - 0.01f * s, body)); // 안쪽 금테
+        col = Paint(col, SkinLine, Mathf.Max(Capsule(p, P(0f, 0.15f), P(0f, -0.42f), 0.011f * s), body));
+        // 가운데 하트 보석
+        Vector2 gc = P(0f, -0.13f);
+        float heart = Mathf.Min(Circle(p, gc + new Vector2(-0.035f, 0.02f) * s, 0.045f * s), Circle(p, gc + new Vector2(0.035f, 0.02f) * s, 0.045f * s));
+        heart = Mathf.Min(heart, Capsule(p, gc + new Vector2(-0.05f, 0.0f) * s, gc + new Vector2(0f, -0.06f) * s, 0.025f * s));
+        heart = Mathf.Min(heart, Capsule(p, gc + new Vector2(0.05f, 0.0f) * s, gc + new Vector2(0f, -0.06f) * s, 0.025f * s));
+        col = Paint(col, SkinLine, heart - 0.016f * s);
+        col = Paint(col, Hex("#FF5A6E"), heart);
+        col = Paint(col, new Color(1f, 1f, 1f, 0.75f), Circle(p, gc + new Vector2(-0.035f, 0.03f) * s, 0.015f * s));
+        col = Blob(col, p, P(-0.16f, -0.01f), 0.07f * s, 0.045f * s, 0.6f, body);
+        col = Paint(col, new Color(1f, 1f, 1f, 0.55f), Mathf.Max(Capsule(p, P(0.13f, -0.06f), P(0.2f, 0.01f), 0.016f * s), body));
+        // 머리
+        float head = Ellipse(p, P(0f, 0.24f), 0.18f * s, 0.14f * s);
+        col = Fill(col, p, head, Hex("#E89A12"), P(0f, 0.38f).y, P(0f, 0.1f).y, ln);
+        // 왕관
+        float cr = Capsule(p, P(-0.08f, 0.39f), P(0.08f, 0.39f), 0.026f * s);
+        cr = Mathf.Min(cr, Mathf.Min(Capsule(p, P(-0.07f, 0.39f), P(-0.09f, 0.46f), 0.017f * s), Capsule(p, P(0.07f, 0.39f), P(0.09f, 0.46f), 0.017f * s)));
+        cr = Mathf.Min(cr, Capsule(p, P(0f, 0.39f), P(0f, 0.48f), 0.019f * s));
+        col = Paint(col, SkinLine, cr - 0.016f * s);
+        col = Paint(col, Hex("#FFE066"), cr);
+        col = Paint(col, Hex("#FF5A6E"), Circle(p, P(0f, 0.39f), 0.015f * s));
+        // 반짝
+        col = Sparkle(col, p, P(0.35f, 0.28f), 0.04f * s, 0.009f * s);
+        col = Sparkle(col, p, P(-0.37f, -0.32f), 0.032f * s, 0.008f * s);
+        col = Sparkle(col, p, P(0.3f, -0.4f), 0.025f * s, 0.007f * s);
+        return CuteFace(col, p, s, P, 0.08f, 0.25f, 0.06f, true);
     }
 
-    // ---------------------------------------------------------------- 4. 꿀벌 : 복슬복슬한 가슴, 줄무늬 배, 날개 4장 (걸음마다 파닥)
-    static Color SkinBee(Vector2 p, float s, System.Func<float, float, Vector2> P, float phase)
+    // ---------- 4. 꿀벌 : 줄무늬 배 + 하트 모양 날개 (걸음마다 파닥)
+    static Color ChibiBee(Vector2 p, float s, System.Func<float, float, Vector2> P, float phase)
     {
-        Color line = Hex("#2A1E14"), yellow = Hex("#FFC83A"), black = Hex("#2E2A33"), fuzz = Hex("#F2A91E");
         Color col = Clear;
-        col = Legs(col, p, s, P, phase, black, 0.02f * s, 0.36f, 0.06f, 0.12f);
+        float ln = 0.026f * s;
+        col = ChibiLegs(col, p, s, P, phase, 0.04f, 0.13f, 0.36f);
 
         // 침
-        col = Paint(col, black, Capsule(p, P(0f, -0.42f), P(0f, -0.49f), 0.016f * s));
-        // 배 (아래로 갈수록 가늘게) + 줄무늬
-        Vector2 ac = P(0f, -0.2f);
-        float abd = Mathf.Min(Ellipse(p, ac, 0.23f * s, 0.22f * s), Capsule(p, P(0f, -0.2f), P(0f, -0.38f), 0.09f * s));
-        col = Paint(col, line, abd - 0.018f * s);
-        col = Paint(col, Gloss(yellow, p, ac, 0.24f * s, 0.26f * s, 0.35f, 14f), abd);
-        foreach (float by in new[] { -0.1f, -0.22f, -0.33f })
-            col = Paint(col, black, Mathf.Max(Mathf.Abs(p.y - P(0f, by).y) - 0.035f * s, abd));
-
-        // 복슬복슬한 가슴 (가장자리가 털처럼 오돌토돌)
-        Vector2 tc = P(0f, 0.08f);
-        Vector2 dd = p - tc;
-        float ang = Mathf.Atan2(dd.y, dd.x);
-        float tor = dd.magnitude - (0.15f + 0.012f * Mathf.Sin(ang * 22f)) * s;
-        col = Paint(col, line, tor - 0.014f * s);
-        col = Paint(col, Gloss(fuzz, p, tc, 0.16f * s, 0.16f * s, 0.2f, 10f), tor);
-        for (int k = 0; k < 9; k++)   // 털결
-        {
-            float a2 = k * 0.7f;
-            Vector2 c2 = tc + new Vector2(Mathf.Cos(a2), Mathf.Sin(a2)) * (0.06f + 0.03f * (k % 3)) * s;
-            col = Paint(col, new Color(1f, 0.85f, 0.45f, 0.55f), Capsule(p, c2, c2 + new Vector2(Mathf.Cos(a2), Mathf.Sin(a2)) * 0.025f * s, 0.006f * s));
-        }
-
-        // 머리 + 더듬이 (꺾인 모양)
+        col = Paint(col, SkinLine, Capsule(p, P(0f, -0.38f), P(0f, -0.48f), 0.024f * s));
+        // 통통한 배 + 줄무늬
+        float body = Ellipse(p, P(0f, -0.13f), 0.27f * s, 0.29f * s);
+        col = Fill(col, p, body, Hex("#FFD23F"), P(0f, 0.16f).y, P(0f, -0.42f).y, ln);
+        foreach (float by in new[] { -0.06f, -0.25f })
+            col = Paint(col, Hex("#4A3426"), Mathf.Max(Mathf.Abs(p.y - P(0f, by).y) - 0.05f * s, body));
+        col = Blob(col, p, P(-0.13f, 0.03f), 0.06f * s, 0.04f * s, 0.5f, body);
+        // 더듬이
         for (int side = -1; side <= 1; side += 2)
         {
-            col = Paint(col, black, Capsule(p, P(side * 0.04f, 0.34f), P(side * 0.07f, 0.43f), 0.013f * s));
-            col = Paint(col, black, Capsule(p, P(side * 0.07f, 0.43f), P(side * 0.15f, 0.47f), 0.013f * s));
-            col = Paint(col, black, Circle(p, P(side * 0.15f, 0.47f), 0.018f * s));
+            col = Paint(col, SkinLine, Capsule(p, P(side * 0.05f, 0.36f), P(side * 0.13f, 0.47f), 0.016f * s));
+            col = Paint(col, SkinLine, Circle(p, P(side * 0.13f, 0.47f), 0.032f * s));
         }
-        Vector2 hc = P(0f, 0.27f);
-        col = Paint(col, line, Circle(p, hc, 0.12f * s));
-        col = Paint(col, Gloss(black, p, hc, 0.11f * s, 0.11f * s, 0.4f, 16f), Circle(p, hc, 0.105f * s));
-
-        // 날개 4장 (투명, 맥 무늬, phase 에 따라 벌어지는 각도가 바뀜)
-        float flap = 18f + 10f * phase;
+        // 머리
+        float head = Circle(p, P(0f, 0.25f), 0.16f * s);
+        col = Fill(col, p, head, Hex("#FFD23F"), P(0f, 0.41f).y, P(0f, 0.09f).y, ln);
+        col = Blob(col, p, P(-0.07f, 0.31f), 0.035f * s, 0.022f * s, 0.5f, head);
+        // 날개 : 동그란 날개 두 장씩 (큰 것 + 작은 것), 반투명 흰색
+        float flap = 0.025f * phase;
         for (int side = -1; side <= 1; side += 2)
-            for (int k = 0; k < 2; k++)
-            {
-                Vector2 root = P(side * 0.1f, 0.06f - 0.06f * k);
-                float a3 = side * (k == 0 ? 138f - flap : 158f - flap) * Mathf.Deg2Rad; // 날개 방향 (위쪽 = 0도, 뒤로 비스듬히)
-                Vector2 dir = new Vector2(Mathf.Sin(a3), Mathf.Cos(a3));
-                float len = (k == 0 ? 0.19f : 0.13f) * s, wid = (k == 0 ? 0.07f : 0.05f) * s;
-                Vector2 wc = root + dir.normalized * len;
-                Vector2 d2 = p - wc;
-                Vector2 ax = dir.normalized, ay = new Vector2(-ax.y, ax.x);
-                Vector2 q = new Vector2(Vector2.Dot(d2, ax), Vector2.Dot(d2, ay));
-                float w = Ellipse(q, Vector2.zero, len, wid);
-                col = Paint(col, new Color(0.82f, 0.93f, 1f, 0.5f), w);
-                col = Paint(col, new Color(1f, 1f, 1f, 0.5f), Ellipse(q, new Vector2(len * 0.2f, wid * 0.3f), len * 0.45f, wid * 0.25f));
-                col = Paint(col, new Color(0.25f, 0.3f, 0.4f, 0.55f), Mathf.Max(Mathf.Abs(q.y) - 0.005f * s, w));
-                col = Paint(col, new Color(0.25f, 0.3f, 0.4f, 0.75f), Mathf.Abs(w) - 0.007f * s);
-            }
-
-        return TwoEyes(col, p, s, P, 0.075f, 0.31f, 0.058f);
+        {
+            Vector2 w1 = P(side * (0.24f + flap * side), 0.12f), w2 = P(side * (0.25f + flap * side), -0.01f);
+            float wing = Mathf.Min(Ellipse(p, w1, 0.12f * s, 0.085f * s), Ellipse(p, w2, 0.08f * s, 0.06f * s));
+            col = Paint(col, new Color(0.9f, 0.97f, 1f, 0.85f), wing);   // 다리가 비쳐 보이지 않을 만큼만 투명
+            col = Paint(col, new Color(0.23f, 0.17f, 0.13f, 0.9f), Mathf.Abs(wing) - 0.011f * s); // 날개 테두리만 (안은 비침)
+            col = Paint(col, new Color(1f, 1f, 1f, 0.95f), Ellipse(p, w1 + new Vector2(-0.03f * side, 0.03f) * s, 0.04f * s, 0.022f * s));
+        }
+        return CuteFace(col, p, s, P, 0.07f, 0.27f, 0.058f, true);
     }
 
-    // ---------------------------------------------------------------- 5. 장수풍뎅이 : 반질반질한 적갈색, 커다란 Y자 뿔 + 가슴 뿔
-    static Color SkinRhino(Vector2 p, float s, System.Func<float, float, Vector2> P, float phase)
+    // ---------- 5. 장수풍뎅이 : 머리 위로 크게 솟은 동글 Y자 뿔
+    static Color ChibiRhino(Vector2 p, float s, System.Func<float, float, Vector2> P, float phase)
     {
-        Color line = Hex("#1A0A04"), body = Hex("#6E2E14"), horn = Hex("#3A1A0C"), leg = Hex("#2A140C");
         Color col = Clear;
-        col = Legs(col, p, s, P, phase, leg, 0.034f * s, 0.47f, 0.06f, 0.16f);
-        for (int side = -1; side <= 1; side += 2)   // 다리 가시
-            for (int k = 0; k < 3; k++)
-                col = Paint(col, leg, Circle(p, P(side * 0.33f, 0.1f - 0.19f * k), 0.022f * s));
+        float ln = 0.026f * s;
+        col = ChibiLegs(col, p, s, P, phase, 0.02f, 0.16f, 0.44f);
 
-        // 등껍질 (길고 반질반질)
-        Vector2 sc = P(0f, -0.17f);
-        float rx = 0.3f * s, ry = 0.32f * s;
-        col = Paint(col, line, Ellipse(p, sc, rx + 0.024f * s, ry + 0.024f * s));
-        float shell = Ellipse(p, sc, rx, ry);
-        col = Paint(col, Gloss(body, p, sc, rx, ry, 1f, 30f), shell);
-        col = Paint(col, line, Mathf.Max(Capsule(p, P(0f, 0.05f), P(0f, -0.5f), 0.012f * s), shell));
-
-        // 앞가슴 (크고 둥글게) + 작은 가슴 뿔
-        Vector2 tc = P(0f, 0.12f);
-        col = Paint(col, line, Ellipse(p, tc, 0.27f * s, 0.14f * s));
-        col = Paint(col, Gloss(body, p, tc, 0.25f * s, 0.125f * s, 1f, 30f), Ellipse(p, tc, 0.25f * s, 0.125f * s));
-        col = Paint(col, line, Capsule(p, P(0f, 0.12f), P(0f, 0.2f), 0.04f * s));
-        col = Paint(col, horn, Capsule(p, P(0f, 0.12f), P(0f, 0.2f), 0.028f * s));
-
-        // 머리 뿔 : 굵고 길게, 끝이 Y자 두 번 갈라짐
-        float h = Mathf.Min(Capsule(p, P(0f, 0.2f), P(0f, 0.41f), 0.06f * s), Mathf.Min(Capsule(p, P(0f, 0.4f), P(-0.1f, 0.47f), 0.036f * s), Capsule(p, P(0f, 0.4f), P(0.1f, 0.47f), 0.036f * s)));
-        h = Mathf.Min(h, Mathf.Min(Capsule(p, P(-0.08f, 0.455f), P(-0.13f, 0.44f), 0.022f * s), Capsule(p, P(0.08f, 0.455f), P(0.13f, 0.44f), 0.022f * s)));
-        col = Paint(col, line, h - 0.016f * s);
-        col = Paint(col, Gloss(horn, p, P(0f, 0.33f), 0.07f * s, 0.18f * s, 0.9f, 20f), h);
-
-        return TwoEyes(col, p, s, P, 0.15f, 0.27f, 0.055f);
+        // 길쭉한 등
+        float body = Ellipse(p, P(0f, -0.16f), 0.29f * s, 0.31f * s);
+        col = Fill(col, p, body, Hex("#A4502E"), P(0f, 0.15f).y, P(0f, -0.47f).y, ln);
+        col = Paint(col, SkinLine, Mathf.Max(Capsule(p, P(0f, 0.1f), P(0f, -0.47f), 0.011f * s), body));
+        col = Blob(col, p, P(-0.14f, -0.05f), 0.06f * s, 0.1f * s, 0.4f, body);
+        col = Blob(col, p, P(0.15f, -0.12f), 0.035f * s, 0.07f * s, 0.25f, body);
+        // 앞가슴 (둥근 투구)
+        float chest = Ellipse(p, P(0f, 0.13f), 0.24f * s, 0.12f * s);
+        col = Fill(col, p, chest, Hex("#8B3F24"), P(0f, 0.25f).y, P(0f, 0.01f).y, ln);
+        col = Blob(col, p, P(-0.11f, 0.17f), 0.05f * s, 0.025f * s, 0.4f, chest);
+        // 머리
+        float head = Ellipse(p, P(0f, 0.27f), 0.15f * s, 0.1f * s);
+        col = Fill(col, p, head, Hex("#6E3020"), P(0f, 0.37f).y, P(0f, 0.17f).y, ln);
+        // 큰 뿔 (굵은 기둥 + 동글 두 갈래)
+        float horn = Mathf.Min(Capsule(p, P(0f, 0.28f), P(0f, 0.41f), 0.065f * s), Mathf.Min(Circle(p, P(-0.075f, 0.45f), 0.048f * s), Circle(p, P(0.075f, 0.45f), 0.048f * s)));
+        col = Fill(col, p, horn, Hex("#5A2818"), P(0f, 0.5f).y, P(0f, 0.28f).y, ln);
+        col = Paint(col, new Color(1f, 1f, 1f, 0.45f), Capsule(p, P(-0.022f, 0.32f), P(-0.022f, 0.41f), 0.015f * s));
+        return CuteFace(col, p, s, P, 0.16f, 0.27f, 0.058f, true);
     }
 
     // 게임 재화 "잎사귀" 아이콘 : 대각선으로 놓인 초록 잎 (가운데 잎맥 + 짧은 잎자루). 노란 코인과 모양·색이 다르게
