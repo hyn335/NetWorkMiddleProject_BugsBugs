@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "landing",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "C:\\Users\\USER\\AppData\\Local\\Temp\\claude\\s\\323892665067\\scratchpad\\serve.ps1"],
+      "port": 8124
+    }
+  ]
+}
