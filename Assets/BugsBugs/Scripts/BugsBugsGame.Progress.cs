@@ -17,11 +17,11 @@ public partial class BugsBugsGame
     class SkinDef { public string id, name, desc, product; public int art; }
     static readonly SkinDef[] Skins = {
         new SkinDef { id = "basic",   name = "노란 무당벌레", desc = "기본 스킨",          product = null,           art = 0 },
-        new SkinDef { id = "bee",     name = "꿀벌",       desc = "줄무늬, 날개가 파닥파닥", product = "skin_bee",     art = 4 },
+        new SkinDef { id = "bee",     name = "꿀벌",       desc = "복슬복슬, 날개가 파닥파닥", product = "skin_bee",     art = 4 },
         new SkinDef { id = "firefly", name = "반딧불이",   desc = "꼬리에서 빛이 나요",       product = "skin_firefly", art = 2 },
-        new SkinDef { id = "stag",    name = "사슴벌레",   desc = "통통한 집게턱",           product = "skin_stag",    art = 1 },
-        new SkinDef { id = "gold",    name = "황금 풍뎅이", desc = "반짝반짝 작은 왕관",       product = "skin_gold",    art = 3 },
-        new SkinDef { id = "rhino",   name = "장수풍뎅이", desc = "커다란 뿔, 숲의 왕",       product = "skin_rhino",   art = 5 },
+        new SkinDef { id = "stag",    name = "사슴벌레",   desc = "커다란 집게턱",           product = "skin_stag",    art = 1 },
+        new SkinDef { id = "gold",    name = "황금 풍뎅이", desc = "번쩍이는 금속 갑옷",       product = "skin_gold",    art = 3 },
+        new SkinDef { id = "rhino",   name = "장수풍뎅이", desc = "거대한 뿔, 숲의 왕",       product = "skin_rhino",   art = 5 },
     };
     bool customPlayerArt;                                   // Resources/BugsBugs/Player.png 를 쓰면 스킨 없음
     int appliedSkinArt;                                     // 지금 구워 둔 그림 번호 (Awake 에서 기본 0)
@@ -140,7 +140,7 @@ public partial class BugsBugsGame
 
     string SkillName(string key)
     {
-        switch (key) { case "flower": return "꽃 (분홍·보라)"; case "roll": return "콩벌레"; case "speed": return "민들레 씨앗"; default: return "꿀벌 친구"; }
+        switch (key) { case "flower": return "꽃 두 송이"; case "roll": return "콩벌레"; case "speed": return "민들레 씨앗"; default: return "꿀벌 친구"; }
     }
     // 지금 값 → 다음 값
     string SkillEffect(string key, int lv)
@@ -149,7 +149,7 @@ public partial class BugsBugsGame
         string a, b;
         switch (key)
         {
-            case "flower": a = OrbitDur(lv).ToString("0.#") + "초"; b = max ? "" : OrbitDur(lv + 1).ToString("0.#") + "초"; return "꽃잎 지속 " + a + (max ? "" : " → " + b);
+            case "flower": a = OrbitDur(lv).ToString("0.#") + "초"; b = max ? "" : OrbitDur(lv + 1).ToString("0.#") + "초"; return "분홍·보라 꽃 " + a + (max ? "" : " → " + b);
             case "roll": a = RollDur(lv).ToString("0.#") + "초"; b = max ? "" : RollDur(lv + 1).ToString("0.#") + "초"; return "굴러다니는 시간 " + a + (max ? "" : " → " + b);
             case "speed": a = SpeedDur(lv).ToString("0.#") + "초"; b = max ? "" : SpeedDur(lv + 1).ToString("0.#") + "초"; return "빨라지는 시간 " + a + (max ? "" : " → " + b);
             default: a = Mathf.RoundToInt((1f - 0.08f * lv) * 100f) + "%"; b = max ? "" : Mathf.RoundToInt((1f - 0.08f * (lv + 1)) * 100f) + "%"; return "날아가는 빠르기 " + a + (max ? "" : " → " + b);
@@ -187,7 +187,7 @@ public partial class BugsBugsGame
     public float leafEveryMin = 4f;     // 잎이 떨어지는 간격 (초)
     public float leafEveryMax = 7f;
     public float leafSize = 0.5f;
-    public int leafScoreStep = 40;      // 판이 끝나면 이 점수마다 잎사귀 1장
+    public int leafScoreStep = 200;     // 판이 끝나면 이 점수마다 잎사귀 1장 (40 은 줍는 것보다 훨씬 많아서 줄임)
 
     class LeafPick { public Transform tr; public SpriteRenderer sr; public float baseX, t; }
     readonly List<LeafPick> leafPicks = new List<LeafPick>();
@@ -198,7 +198,7 @@ public partial class BugsBugsGame
     Text hudLeafText, titleLeafText, upgradeLeafText, upgradeStatusText;
     GameObject upgradePanel, upgradeDot;
     readonly List<UpgradeRow> upgradeRows = new List<UpgradeRow>();
-    class UpgradeRow { public string key; public Text lvText, effect, label; public Button btn; public Image btnImg; }
+    class UpgradeRow { public string key; public Text lvText, effect, label; public Button btn; public Image btnImg, leafIcon; }
 
     Sprite LeafCoinSprite()
     {
@@ -306,18 +306,53 @@ public partial class BugsBugsGame
     // 로비 : BEST 팻말 아래 가진 잎사귀
     void BuildLeafTitle(Transform panel)
     {
-        var box = NewRect("Leaves", panel);
-        Place(box, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 8), new Vector2(160, 34));
-        var icon = NewRect("LeafIcon", box);
-        Place(icon, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(18, 0), new Vector2(30, 30));
-        var img = icon.gameObject.AddComponent<Image>();
-        img.sprite = LeafCoinSprite();
-        img.raycastTarget = false;
+        HorizontalLayoutGroup lg;
+        var box = LeafRow(panel, "Leaves", new Vector2(0, 8), new Vector2(240, 34), out lg); // 아이콘 + 숫자 묶음을 가운데에
+        LeafIconIn(box, 30f);
         titleLeafText = MakeText(box, "0", 24, Cream, TextAnchor.MiddleLeft);
-        Place(titleLeafText.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(54, 0), new Vector2(100, 34));
         AddOutline(titleLeafText, IconBrown, 2f);
     }
 
+
+    // 잎 아이콘 + 숫자를 가운데 정렬로 한 줄에 (글자 길이가 바뀌어도 가운데에 옴)
+    RectTransform LeafRow(Transform parent, string name, Vector2 pos, Vector2 size, out HorizontalLayoutGroup lg)
+    {
+        var row = NewRect(name, parent);
+        Place(row, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), pos, size);
+        lg = row.gameObject.AddComponent<HorizontalLayoutGroup>();
+        lg.childAlignment = TextAnchor.MiddleCenter;
+        lg.childControlWidth = true; lg.childControlHeight = true;
+        lg.childForceExpandWidth = false; lg.childForceExpandHeight = false;
+        lg.spacing = 6f;
+        return row;
+    }
+
+    Image LeafIconIn(Transform row, float px)
+    {
+        var icon = NewRect("LeafIcon", row);
+        var img = icon.gameObject.AddComponent<Image>();
+        img.sprite = LeafCoinSprite();
+        img.raycastTarget = false;
+        var le = icon.gameObject.AddComponent<LayoutElement>();
+        le.preferredWidth = px; le.preferredHeight = px;
+        return img;
+    }
+
+    Text resultLeafText;
+
+    // 결과 화면 : "BEST n" 옆에 잎 아이콘 + "+N" (글자 "잎사귀" 대신 아이콘)
+    void BuildResultLeaf(Transform card)
+    {
+        HorizontalLayoutGroup lg;
+        var row = LeafRow(card, "ResultBestRow", Vector2.zero, new Vector2(360, 30), out lg);
+        Place(row, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -234), new Vector2(360, 30));
+        resultBestText.transform.SetParent(row, false);
+        var gap = NewRect("Gap", row);
+        gap.gameObject.AddComponent<LayoutElement>().preferredWidth = 14f;
+        LeafIconIn(row, 26f);
+        resultLeafText = MakeText(row, "+0", 22, Cream, TextAnchor.MiddleLeft);
+        AddOutline(resultLeafText, DeepGreen, 1.5f);
+    }
     // 강화 버튼 위 빨간 점 (지금 잎사귀로 올릴 수 있는 게 있으면)
     void AddUpgradeDot(RectTransform button)
     {
@@ -345,10 +380,12 @@ public partial class BugsBugsGame
         {
             int lv = SkillLv(r.key);
             bool max = lv >= MaxUpgrade;
-            r.lvText.text = "Lv " + lv + " / " + MaxUpgrade;
+            r.lvText.text = SkillName(r.key) + "  <size=15><color=#FFD54A>Lv " + lv + "/" + MaxUpgrade + "</color></size>"; // 이름 바로 뒤에 붙여 안 겹치게
             r.effect.text = SkillEffect(r.key, lv);
             bool afford = !max && prog.leaves >= UpgradeCost[lv];
-            r.label.text = max ? "MAX" : "잎 " + UpgradeCost[lv];
+            r.label.text = max ? "최고" : UpgradeCost[lv].ToString();   // 잎 아이콘 + 숫자
+            r.leafIcon.gameObject.SetActive(!max);
+            r.label.rectTransform.offsetMin = new Vector2(max ? 0f : 24f, 4f);
             r.btnImg.color = max ? new Color(0.72f, 0.74f, 0.66f, 1f) : afford ? LeafGreen : new Color(0.72f, 0.74f, 0.66f, 1f);
             r.btn.interactable = !max;                   // 모자라도 눌러서 몇 장 모자란지 볼 수 있게
         }
@@ -366,7 +403,7 @@ public partial class BugsBugsGame
         Place(card, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 0), new Vector2(430, 640));
         card.gameObject.AddComponent<Image>().sprite = leafSprite;
 
-        var title = MakeText(card, "UPGRADE", 42, AccentYellow, TextAnchor.MiddleCenter);
+        var title = MakeText(card, "강화", 42, AccentYellow, TextAnchor.MiddleCenter);
         Place(title.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(0, -95), new Vector2(400, 56));
         AddOutline(title, new Color(0.25f, 0.15f, 0f, 1f), 3f);
 
@@ -381,7 +418,7 @@ public partial class BugsBugsGame
         AddOutline(upgradeStatusText, DeepGreen, 1.5f);
 
         Image unused;
-        var ok = MakeChunkyButton(card, "UpgradeOk", "OK", null, 28, new Vector2(200, 60), LeafGreen, () => upgradePanel.SetActive(false), out unused);
+        var ok = MakeChunkyButton(card, "UpgradeOk", "확인", null, 28, new Vector2(200, 60), LeafGreen, () => upgradePanel.SetActive(false), out unused);
         Place(ok, new Vector2(0.5f, 0), new Vector2(0.5f, 0.5f), new Vector2(0, 72), new Vector2(200, 60));
         upgradePanel.SetActive(false);
     }
@@ -400,19 +437,21 @@ public partial class BugsBugsGame
         img.preserveAspect = true;
         img.raycastTarget = false;
 
-        var n = MakeText(row, SkillName(key), 20, Cream, TextAnchor.MiddleLeft);
-        Place(n.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(60, 14), new Vector2(150, 28));
-        AddOutline(n, DeepGreen, 1.5f);
-        r.lvText = MakeText(row, "", 15, AccentYellow, TextAnchor.MiddleRight);
-        Place(r.lvText.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(150, 14), new Vector2(70, 24));
-        AddOutline(r.lvText, DeepGreen, 1f);
+        // 이름 + 단계는 한 글자 상자에 이어 붙임 (따로 두면 긴 이름과 겹쳤음)
+        r.lvText = MakeText(row, SkillName(key), 20, Cream, TextAnchor.MiddleLeft);
+        r.lvText.supportRichText = true;
+        r.lvText.horizontalOverflow = HorizontalWrapMode.Overflow;
+        Place(r.lvText.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(60, 14), new Vector2(172, 28));
+        AddOutline(r.lvText, DeepGreen, 1.5f);
         r.effect = MakeText(row, "", 13, new Color(1f, 0.97f, 0.86f, 0.9f), TextAnchor.MiddleLeft);
-        Place(r.effect.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(60, -14), new Vector2(170, 22));
+        Place(r.effect.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(60, -14), new Vector2(172, 22));
         AddOutline(r.effect, DeepGreen, 1f);
 
-        Image unused;
-        var b = MakeChunkyButton(row, "Up", "-", null, 20, new Vector2(100, 48), LeafGreen, () => TryUpgrade(key), out unused);
+        Image leafImg;
+        var b = MakeChunkyButton(row, "Up", "-", LeafCoinSprite(), 22, new Vector2(100, 48), LeafGreen, () => TryUpgrade(key), out leafImg);
         Place(b, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-2, 0), new Vector2(100, 48));
+        leafImg.color = Color.white;                     // 잎 아이콘은 원래 색 그대로
+        r.leafIcon = leafImg;
         r.btn = b.GetComponent<Button>();
         r.btnImg = b.GetComponent<Image>();
         r.label = b.GetComponentInChildren<Text>();

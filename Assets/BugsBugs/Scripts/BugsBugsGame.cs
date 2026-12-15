@@ -972,7 +972,7 @@ public partial class BugsBugsGame : MonoBehaviour // 잎사귀·강화·스킨�
         shopPanel.SetActive(false);
         sound.SetBgmDucked(false);
         titlePanel.SetActive(true);
-        titleBestText.text = "BEST " + best;
+        titleBestText.text = "최고 " + best;
         titleNameText.text = NameWithTag(Leaderboard.DisplayName, AuthManager.Uid);
     }
 
@@ -1023,7 +1023,7 @@ public partial class BugsBugsGame : MonoBehaviour // 잎사귀·강화·스킨�
         lastMoveDir = Vector2.up;
         continuedThisRun = false;
         reviveTimer = 0f;
-        scoreText.text = "SCORE 0";
+        scoreText.text = "점수 0";
         titlePanel.SetActive(false);
         resultPanel.SetActive(false);
         pausePanel.SetActive(false);
@@ -1074,12 +1074,12 @@ public partial class BugsBugsGame : MonoBehaviour // 잎사귀·강화·스킨�
         hud.SetActive(false);
         resultPanel.SetActive(true);
         resultScoreText.text = score.ToString();
-        resultBestText.text = "BEST " + best;
+        resultBestText.text = "최고 " + best;
         newBestText.gameObject.SetActive(isNewBest);
         resultScoreLabel.gameObject.SetActive(!isNewBest);
         if (isNewBest) sound.Play(BugsSound.Sfx.NewBest);
         BankRunLeaves(); // 이번 판 잎사귀 적립 (이어하기 뒤엔 늘어난 만큼만)
-        resultBestText.text = "BEST " + best + "    잎사귀 +" + runBanked;
+        resultLeafText.text = "+" + runBanked; // 잎 아이콘 옆 숫자
         if (continuedThisRun) LogGameOver(); // 14강: 이어하기를 쓰고 다시 죽으면 이번 판은 끝
         RefreshContinueButton();
     }
@@ -1274,7 +1274,7 @@ public partial class BugsBugsGame : MonoBehaviour // 잎사귀·강화·스킨�
             playerSr.color = reviveTimer > 0f && Mathf.Repeat(reviveTimer, 0.2f) > 0.1f ? new Color(1f, 1f, 1f, 0.35f) : Color.white;
         }
         int newScore = Mathf.FloorToInt(elapsed * 10f) + bonusScore; // 1초 = 10점 + 꽃잎 처치 보너스
-        if (newScore != score) { score = newScore; scoreText.text = "SCORE " + score; }
+        if (newScore != score) { score = newScore; scoreText.text = "점수 " + score; }
         UpdateLevel(dt);
 
         // ---- 이동 (Stick, PC 는 WASD/방향키)
@@ -1628,7 +1628,7 @@ public partial class BugsBugsGame : MonoBehaviour // 잎사귀·강화·스킨�
         while (level + 1 < Levels.Length && score >= Levels[level + 1].score)
         {
             level++;
-            levelText.text = "LEVEL " + (level + 1); // 레벨 숫자만 (벌레 이름 문구는 뺌)
+            levelText.text = "레벨 " + (level + 1); // 레벨 숫자만 (벌레 이름 문구는 뺌)
             levelText.gameObject.SetActive(true);
             levelBannerTimer = 2f;
             sound.Play(BugsSound.Sfx.LevelUp);
@@ -2456,7 +2456,7 @@ public partial class BugsBugsGame : MonoBehaviour // 잎사귀·강화·스킨�
         hud = Stretch(NewRect("HUD", root)).gameObject;
 
         // 점수 (좌측 상단)
-        scoreText = MakeText(hud.transform, "SCORE 0", 30, TextDark, TextAnchor.MiddleLeft);
+        scoreText = MakeText(hud.transform, "점수 0", 30, TextDark, TextAnchor.MiddleLeft);
         Place(scoreText.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(20, -14), new Vector2(300, 50));
         scoreText.fontStyle = FontStyle.Bold;
         BuildLeafHud(hud.transform); // 점수 아래 이번 판에 주운 잎사귀
@@ -2608,7 +2608,7 @@ public partial class BugsBugsGame : MonoBehaviour // 잎사귀·강화·스킨�
         plankImg.pixelsPerUnitMultiplier = 100f / 56f;
         plankImg.color = Wood;
         plankImg.raycastTarget = false;
-        titleBestText = MakeText(plank, "BEST 0", 26, Cream, TextAnchor.MiddleCenter);
+        titleBestText = MakeText(plank, "최고 0", 26, Cream, TextAnchor.MiddleCenter);
         Stretch(titleBestText.rectTransform);
         titleBestText.rectTransform.offsetMin = new Vector2(0f, 4f);
         AddOutline(titleBestText, IconBrown, 2f);
@@ -2617,25 +2617,25 @@ public partial class BugsBugsGame : MonoBehaviour // 잎사귀·강화·스킨�
         // 시작 = 큰 초록 PLAY 버튼 하나 (화면 아무 데나 눌러 시작하던 것 대신 → 메뉴를 누르려다 판이 시작되지 않음)
         // 처음 하는 사람이면 조작 안내부터
         Image unused;
-        titlePlayButton = MakeChunkyButton(panel, "Play", "PLAY", iconPlay, 40, new Vector2(260, 88), LeafGreen, OnTitleTap, out unused);
+        titlePlayButton = MakeChunkyButton(panel, "Play", "시작", iconPlay, 40, new Vector2(260, 88), LeafGreen, OnTitleTap, out unused);
         Place(titlePlayButton, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -80), new Vector2(260, 88));
 
         // 아래 메뉴 : 같은 크기·같은 나무색 3개 한 줄 (PLAY 만 눈에 띄게)
         // HOW TO PLAY 은 처음 한 판 전에 자동으로 나오므로 위쪽 작은 ? 버튼으로 옮기고, 그 자리에 강화(UPGRADE)
-        string[] menuLabels = { "SHOP", "UPGRADE", "RANKING" };
+        string[] menuLabels = { "상점", "강화", "랭킹" };
         UnityEngine.Events.UnityAction[] menuActions = { ShowShop, ShowUpgrade, ShowRanking };
         for (int i = 0; i < 3; i++)
         {
             var m = MakeChunkyButton(panel, menuLabels[i], menuLabels[i], null, 18, new Vector2(146, 62), Wood, menuActions[i], out unused);
             Place(m, new Vector2(0.5f, 0), new Vector2(0.5f, 0.5f), new Vector2((i - 1) * 154f, 105), new Vector2(146, 62));
-            if (menuLabels[i] == "UPGRADE") AddUpgradeDot(m); // 올릴 수 있는 게 있으면 빨간 점
+            if (menuLabels[i] == "강화") AddUpgradeDot(m); // 올릴 수 있는 게 있으면 빨간 점
         }
         var help = MakeChunkyButton(panel, "Help", "?", null, 30, new Vector2(52, 52), Wood, () => ShowHowTo(false), out unused);
         Place(help, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-198, -15), new Vector2(52, 52));
 
         // 위 오른쪽 : 로그아웃 + 사운드
         MakeSoundButton(panel, new Vector2(-12, -12));
-        var logout = MakeChunkyButton(panel, "Logout", "LOGOUT", null, 18, new Vector2(110, 52), Wood, Logout, out unused);
+        var logout = MakeChunkyButton(panel, "Logout", "로그아웃", null, 18, new Vector2(110, 52), Wood, Logout, out unused);
         Place(logout, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-80, -15), new Vector2(110, 52));
 
         // 위 왼쪽 : 프로필 팻말 (무당벌레 + 이름 #꼬리표). 누르면 닉네임 바꾸기
@@ -2686,7 +2686,7 @@ public partial class BugsBugsGame : MonoBehaviour // 잎사귀·강화·스킨�
         loginNickInput = MakeNickInput(panel, new Vector2(0.5f, 0.5f), new Vector2(0, -35));
         loginNickInput.text = Leaderboard.Nickname;
         Image unused;
-        var btn = MakeChunkyButton(panel, "Start", "START", iconPlay, 30, new Vector2(250, 70), LeafGreen, OnLoginButton, out unused);
+        var btn = MakeChunkyButton(panel, "Start", "시작", iconPlay, 30, new Vector2(250, 70), LeafGreen, OnLoginButton, out unused);
         Place(btn, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -115), new Vector2(250, 70));
         loginButton = btn.GetComponent<Button>();
 
@@ -2742,7 +2742,7 @@ public partial class BugsBugsGame : MonoBehaviour // 잎사귀·강화·스킨�
     void ShowHowTo(bool startsGame)
     {
         howToStartsGame = startsGame;
-        howToButtonLabel.text = startsGame ? "START" : "OK";
+        howToButtonLabel.text = startsGame ? "시작" : "확인";
         howToPanel.SetActive(true);
     }
 
@@ -2766,7 +2766,7 @@ public partial class BugsBugsGame : MonoBehaviour // 잎사귀·강화·스킨�
         Place(card, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 0), new Vector2(430, 620));
         card.gameObject.AddComponent<Image>().sprite = leafSprite;
 
-        var title = MakeText(card, "HOW TO PLAY", 42, AccentYellow, TextAnchor.MiddleCenter);
+        var title = MakeText(card, "조작 방법", 42, AccentYellow, TextAnchor.MiddleCenter);
         Place(title.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(0, -100), new Vector2(400, 56));
         AddOutline(title, new Color(0.25f, 0.15f, 0f, 1f), 3f);
 
@@ -2781,7 +2781,7 @@ public partial class BugsBugsGame : MonoBehaviour // 잎사귀·강화·스킨�
         AddOutline(goal, new Color(0.25f, 0.15f, 0f, 1f), 2f);
 
         Image unused;
-        var ok = MakeChunkyButton(card, "HowToOk", "START", null, 28, new Vector2(200, 60), LeafGreen, CloseHowTo, out unused);
+        var ok = MakeChunkyButton(card, "HowToOk", "시작", null, 28, new Vector2(200, 60), LeafGreen, CloseHowTo, out unused);
         Place(ok, new Vector2(0.5f, 0), new Vector2(0.5f, 0.5f), new Vector2(0, 75), new Vector2(200, 60));
         howToButtonLabel = ok.GetComponentInChildren<Text>();
 
@@ -2824,18 +2824,18 @@ public partial class BugsBugsGame : MonoBehaviour // 잎사귀·강화·스킨�
         Place(card, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 10), new Vector2(320, 396));
         card.gameObject.AddComponent<Image>().sprite = leafSprite;
 
-        var t = MakeText(card, "PAUSED", 50, AccentYellow, TextAnchor.MiddleCenter);
+        var t = MakeText(card, "일시정지", 50, AccentYellow, TextAnchor.MiddleCenter);
         Place(t.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -80), new Vector2(300, 64));
         AddOutline(t, new Color(0.25f, 0.15f, 0f, 1f), 3f);
 
         Image unused;
-        var resume = MakeChunkyButton(card, "Resume", "PLAY", iconPlay, 26, new Vector2(210, 60), LeafGreen, ResumeGame, out unused);
+        var resume = MakeChunkyButton(card, "Resume", "계속하기", iconPlay, 26, new Vector2(210, 60), LeafGreen, ResumeGame, out unused);
         Place(resume, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 128), new Vector2(210, 60));
-        var home = MakeChunkyButton(card, "Home", "HOME", iconHome, 26, new Vector2(210, 60), Wood, GoTitle, out unused);
+        var home = MakeChunkyButton(card, "Home", "홈", iconHome, 26, new Vector2(210, 60), Wood, GoTitle, out unused);
         Place(home, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 54), new Vector2(210, 60));
 
         // 로그아웃 (나뭇잎 카드 아래)
-        var logout = MakeChunkyButton(panel, "Logout", "LOGOUT", null, 22, new Vector2(160, 52), Wood, Logout, out unused);
+        var logout = MakeChunkyButton(panel, "Logout", "로그아웃", null, 22, new Vector2(160, 52), Wood, Logout, out unused);
         Place(logout, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -245), new Vector2(160, 52));
 
         pausePanel.SetActive(false);
@@ -2901,7 +2901,7 @@ public partial class BugsBugsGame : MonoBehaviour // 잎사귀·강화·스킨�
         Place(card, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 0), new Vector2(430, 640));
         card.gameObject.AddComponent<Image>().sprite = leafSprite;
 
-        var title = MakeText(card, "RANKING", 42, AccentYellow, TextAnchor.MiddleCenter);
+        var title = MakeText(card, "랭킹", 42, AccentYellow, TextAnchor.MiddleCenter);
         Place(title.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(0, -95), new Vector2(400, 56));
         AddOutline(title, new Color(0.25f, 0.15f, 0f, 1f), 3f);
 
@@ -2946,7 +2946,7 @@ public partial class BugsBugsGame : MonoBehaviour // 잎사귀·강화·스킨�
         AddOutline(rankingStatusText, DeepGreen, 1.5f);
 
         Image unused;
-        var ok = MakeChunkyButton(card, "RankOk", "OK", null, 28, new Vector2(200, 60), LeafGreen, CloseRanking, out unused);
+        var ok = MakeChunkyButton(card, "RankOk", "확인", null, 28, new Vector2(200, 60), LeafGreen, CloseRanking, out unused);
         Place(ok, new Vector2(0.5f, 0), new Vector2(0.5f, 0.5f), new Vector2(0, 75), new Vector2(200, 60));
 
         rankingPanel.SetActive(false);
@@ -3040,12 +3040,12 @@ public partial class BugsBugsGame : MonoBehaviour // 잎사귀·강화·스킨�
         Place(card, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 0), new Vector2(430, 760)); // 스킨 6줄이 들어가게
         card.gameObject.AddComponent<Image>().sprite = leafSprite;
 
-        var title = MakeText(card, "SHOP", 42, AccentYellow, TextAnchor.MiddleCenter);
+        var title = MakeText(card, "상점", 42, AccentYellow, TextAnchor.MiddleCenter);
         Place(title.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(0, -95), new Vector2(400, 56));
         AddOutline(title, new Color(0.25f, 0.15f, 0f, 1f), 3f);
 
         // 탭 : 맵 / 스킨 / 기타 (상품이 많아져 한 장에 다 안 들어가서 나눔)
-        string[] tabNames = { "MAP", "SKIN", "ETC" };
+        string[] tabNames = { "맵", "스킨", "기타" };
         shopTabs = new GameObject[3];
         shopTabImgs = new Image[3];
         Image unusedTab;
@@ -3071,7 +3071,7 @@ public partial class BugsBugsGame : MonoBehaviour // 잎사귀·강화·스킨�
 
         Image unused;
         // 복원 버튼은 뺌 : DummyIAP 가 들어올 때마다 서버에서 자동 복원하고, 게스트 계정은 브라우저마다 달라서 따로 되살릴 것이 없음
-        var ok = MakeChunkyButton(card, "ShopOk", "OK", null, 28, new Vector2(200, 60), LeafGreen, () => shopPanel.SetActive(false), out unused);
+        var ok = MakeChunkyButton(card, "ShopOk", "확인", null, 28, new Vector2(200, 60), LeafGreen, () => shopPanel.SetActive(false), out unused);
         Place(ok, new Vector2(0.5f, 0), new Vector2(0.5f, 0.5f), new Vector2(0, 72), new Vector2(200, 60));
 
         shopPanel.SetActive(false);
@@ -3175,7 +3175,7 @@ public partial class BugsBugsGame : MonoBehaviour // 잎사귀·강화·스킨�
         Place(card, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 20), new Vector2(340, 400));
         card.gameObject.AddComponent<Image>().sprite = leafSprite;
 
-        var title = MakeText(card, "NICKNAME", 40, AccentYellow, TextAnchor.MiddleCenter);
+        var title = MakeText(card, "닉네임", 40, AccentYellow, TextAnchor.MiddleCenter);
         Place(title.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(0, -88), new Vector2(320, 54));
         AddOutline(title, new Color(0.25f, 0.15f, 0f, 1f), 3f);
 
@@ -3186,9 +3186,9 @@ public partial class BugsBugsGame : MonoBehaviour // 잎사귀·강화·스킨�
         AddOutline(hint, DeepGreen, 1.5f);
 
         Image unused;
-        var cancel = MakeChunkyButton(card, "NickCancel", "CANCEL", null, 22, new Vector2(130, 56), Wood, () => nickPanel.SetActive(false), out unused);
+        var cancel = MakeChunkyButton(card, "NickCancel", "취소", null, 22, new Vector2(130, 56), Wood, () => nickPanel.SetActive(false), out unused);
         Place(cancel, new Vector2(0.5f, 0), new Vector2(0.5f, 0.5f), new Vector2(-72, 78), new Vector2(130, 56));
-        var save = MakeChunkyButton(card, "NickSave", "SAVE", null, 24, new Vector2(130, 56), LeafGreen, SaveNickname, out unused);
+        var save = MakeChunkyButton(card, "NickSave", "저장", null, 24, new Vector2(130, 56), LeafGreen, SaveNickname, out unused);
         Place(save, new Vector2(0.5f, 0), new Vector2(0.5f, 0.5f), new Vector2(72, 78), new Vector2(130, 56));
         var saveBtn = save.GetComponent<Button>();
         nickInput.onValueChanged.AddListener(v => saveBtn.interactable = Leaderboard.CleanNickname(v) != ""); // 빈 이름은 저장 못 함
@@ -3274,16 +3274,16 @@ public partial class BugsBugsGame : MonoBehaviour // 잎사귀·강화·스킨�
         heroImages.Add(bugImg);
         bugImg.raycastTarget = false;
 
-        var over = MakeText(card, "GAME OVER", 50, AccentYellow, TextAnchor.MiddleCenter);
+        var over = MakeText(card, "게임 오버", 50, AccentYellow, TextAnchor.MiddleCenter);
         Place(over.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -68), new Vector2(360, 64));
         AddOutline(over, new Color(0.25f, 0.15f, 0f, 1f), 3f);
 
-        resultScoreLabel = MakeText(card, "SCORE", 22, Cream, TextAnchor.MiddleCenter);
+        resultScoreLabel = MakeText(card, "점수", 22, Cream, TextAnchor.MiddleCenter);
         Place(resultScoreLabel.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -138), new Vector2(360, 30));
         AddOutline(resultScoreLabel, DeepGreen, 1.5f);
 
         // 최고 기록이면 "SCORE" 자리에 대신 나옴 (줄을 따로 쓰지 않아 버튼과 겹치지 않음)
-        newBestText = MakeText(card, "NEW BEST!", 26, AccentYellow, TextAnchor.MiddleCenter);
+        newBestText = MakeText(card, "최고 기록!", 26, AccentYellow, TextAnchor.MiddleCenter);
         Place(newBestText.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -136), new Vector2(360, 34));
         AddOutline(newBestText, new Color(0.45f, 0.2f, 0f, 1f), 2f);
 
@@ -3291,14 +3291,15 @@ public partial class BugsBugsGame : MonoBehaviour // 잎사귀·강화·스킨�
         Place(resultScoreText.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -166), new Vector2(360, 66));
         AddOutline(resultScoreText, DeepGreen, 3f);
 
-        resultBestText = MakeText(card, "BEST 0", 22, Cream, TextAnchor.MiddleCenter);
+        resultBestText = MakeText(card, "최고 0", 22, Cream, TextAnchor.MiddleCenter);
         Place(resultBestText.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -234), new Vector2(360, 30));
         AddOutline(resultBestText, DeepGreen, 1.5f);
+        BuildResultLeaf(card); // BEST 옆에 잎 아이콘 + 이번 판 잎사귀
 
 
         Image unused;
         // 보상형 광고 : 광고 보고 이어하기 (못 쓸 때는 회색으로 비활성화)
-        var cont = MakeChunkyButton(card, "Continue", "CONTINUE", iconPlay, 26, new Vector2(230, 60), AccentYellow, WatchAdForContinue, out unused);
+        var cont = MakeChunkyButton(card, "Continue", "이어하기", iconPlay, 26, new Vector2(230, 60), AccentYellow, WatchAdForContinue, out unused);
         Place(cont, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 264), new Vector2(230, 60));
         continueButton = cont.gameObject;
         continueBtn = cont.GetComponent<Button>();
@@ -3320,10 +3321,10 @@ public partial class BugsBugsGame : MonoBehaviour // 잎사귀·강화·스킨�
         var ccb = coinContinueBtn.colors; ccb.disabledColor = Color.white; coinContinueBtn.colors = ccb;
 
         // 전면 광고는 RETRY / HOME 뒤에 (조건이 맞을 때만)
-        var retry = MakeChunkyButton(card, "Retry", "RETRY", iconRetry, 26, new Vector2(230, 60), LeafGreen, Retry, out unused);
+        var retry = MakeChunkyButton(card, "Retry", "다시하기", iconRetry, 26, new Vector2(230, 60), LeafGreen, Retry, out unused);
         Place(retry, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 128), new Vector2(230, 60));
 
-        var home = MakeChunkyButton(card, "Home", "HOME", iconHome, 26, new Vector2(230, 60), Wood, ResultHome, out unused);
+        var home = MakeChunkyButton(card, "Home", "홈", iconHome, 26, new Vector2(230, 60), Wood, ResultHome, out unused);
         Place(home, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 58), new Vector2(230, 60));
     }
 
