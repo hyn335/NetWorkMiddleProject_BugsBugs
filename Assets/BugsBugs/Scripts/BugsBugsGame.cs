@@ -452,11 +452,11 @@ public partial class BugsBugsGame : MonoBehaviour // 잎사귀·강화·스킨�
                 new DummyProduct { id = "map_autumn", title = "가을 숲 맵",   price = "1,200원", type = ProductType.NonConsumable, coins = 0 },
                 new DummyProduct { id = RemoveAdsId,  title = "광고 제거",    price = "3,300원", type = ProductType.NonConsumable, coins = 0 },
                 // 주인공 스킨 (그림만 다름, 능력치 같음)
-                new DummyProduct { id = "skin_seven",   title = "칠성 무당벌레", price = "1,200원", type = ProductType.NonConsumable, coins = 0 },
-                new DummyProduct { id = "skin_bee",     title = "꿀벌 무당벌레", price = "1,200원", type = ProductType.NonConsumable, coins = 0 },
-                new DummyProduct { id = "skin_firefly", title = "반딧불이",     price = "2,500원", type = ProductType.NonConsumable, coins = 0 },
-                new DummyProduct { id = "skin_gold",    title = "황금 무당벌레", price = "2,500원", type = ProductType.NonConsumable, coins = 0 },
-                new DummyProduct { id = "skin_rhino",   title = "장수풍뎅이",   price = "3,300원", type = ProductType.NonConsumable, coins = 0 },
+                new DummyProduct { id = "skin_bee",     title = "꿀벌",       price = "1,200원", type = ProductType.NonConsumable, coins = 0 },
+                new DummyProduct { id = "skin_firefly", title = "반딧불이",   price = "1,200원", type = ProductType.NonConsumable, coins = 0 },
+                new DummyProduct { id = "skin_stag",    title = "사슴벌레",   price = "2,500원", type = ProductType.NonConsumable, coins = 0 },
+                new DummyProduct { id = "skin_gold",    title = "황금 풍뎅이", price = "2,500원", type = ProductType.NonConsumable, coins = 0 },
+                new DummyProduct { id = "skin_rhino",   title = "장수풍뎅이", price = "3,300원", type = ProductType.NonConsumable, coins = 0 },
             };
         }
         DummyIAP.OnChanged = OnIapChanged;                                   // 코인·보유 상품이 바뀌면 (대기 결제가 나중에 끝날 때 포함) 화면 갱신

@@ -146,7 +146,7 @@
 - **강화 (UPGRADE)**: 잎사귀로 4종 × 5단계, 비용 20/40/70/110/160 (한 종 400장). 꽃(분홍·보라) 지속 +0.5초·+0.4초 / 콩벌레 +0.4초 / 민들레 +0.8초 / 꿀벌 단계마다 8% 느리게 (= 화면에 오래 남음, 사용자 요청). 방패는 강화 안 함 (사용자 선택). 돈으로는 못 삼
 - 로비 아래 버튼 = SHOP · UPGRADE · RANKING (올릴 수 있으면 UPGRADE 에 빨간 점), HOW TO PLAY 는 위쪽 작은 ? 버튼으로 옮김
 - 저장: 서버 `progress/{uid}` {leaves, up_flower, up_roll, up_speed, up_bee, rev} + 기기 PlayerPrefs `BugsBugs_Prog_{uid}`. rev 큰 쪽을 믿음. **firebase_rules.json 에 progress 블록 추가 → 콘솔에 게시해야 서버 저장됨**
-- **주인공 스킨 (유료 상점)**: `BugsArt.LadybugSkin` 번호로 그림만 바꿈 (능력치 같음). 칠성 무당벌레 1,200 / 꿀벌 무당벌레 1,200 / 반딧불이 2,500 (꼬리 빛) / 황금 무당벌레 2,500 (금속 광택) / 장수풍뎅이 3,300 (Y자 뿔). 상품 id `skin_seven` `skin_bee` `skin_firefly` `skin_gold` `skin_rhino`. 고른 스킨 PlayerPrefs `BugsBugs_Skin`, 안 산 스킨이면 기본. 미리보기 `notion_images/skins_preview.png`
+- **주인공 스킨 (유료 상점)**: `BugsArt.LadybugSkin` 번호로 그림만 바꿈 (능력치·판정 같음). 2026-12-15 사용자 "너무 평범, 장수풍뎅이처럼 멋있게" → **아예 다른 벌레로** 다시 그림 (`SkinStag/Firefly/Scarab/Bee/Rhino`, 반구 광택 `Gloss`, 전체 88% 축소). 꿀벌 1,200 (복슬 가슴, 날개 4장이 걸음마다 파닥) / 반딧불이 1,200 (가는 몸, 빛나는 꼬리가 일렁임) / 사슴벌레 2,500 (집게턱) / 황금 풍뎅이 2,500 (금속 광택, 갈퀴 앞다리) / 장수풍뎅이 3,300 (Y자 뿔 + 가슴 뿔). 상품 id `skin_bee` `skin_firefly` `skin_stag` `skin_gold` `skin_rhino` (칠성 `skin_seven` 은 뺌). 고른 스킨 PlayerPrefs `BugsBugs_Skin`, 안 산 스킨이면 기본. 미리보기 `notion_images/skins_preview.png`
 - 상점에 탭 MAP / SKIN / ETC (카드 430×760). SKIN 탭 = 기본 + 5종 (사용 / 사용 중 / 가격)
 - 데이터 추적 이벤트 추가: `upgrade` skill, level / `leaf_earn` amount (game_over 와 함께)
 - 개인정보 처리방침·약관에 잎사귀·강화·스킨 추가. **랜딩페이지·노션은 아직 안 고침** (상점 스킨, 강화 내용)
