@@ -18,7 +18,7 @@ using UnityEngine.InputSystem.UI;
 //  조작   : Stick(좌하단 조이스틱 이동) / Tap(우하단 대시 버튼, 쿨타임 10초) / Click(실드 버튼, 쿨타임 40초)
 //  PC 테스트 : WASD·방향키 이동, Shift 대시, Space 실드, 마우스 클릭 = 터치
 // =====================================================================
-public class BugsBugsGame : MonoBehaviour
+public partial class BugsBugsGame : MonoBehaviour // 잎사귀·강화·스킨은 BugsBugsGame.Progress.cs
 {
     // false 로 바꾸면 자동 생성이 꺼집니다 (직접 빈 오브젝트에 붙여서 쓰고 싶을 때)
     public static bool AutoCreate = false;
@@ -362,7 +362,8 @@ public class BugsBugsGame : MonoBehaviour
     readonly Dictionary<string, Sprite> groundSprites = new Dictionary<string, Sprite>(); // 맵 배경 (한 번 그린 건 재사용)
 
     // ---- 상점
-    class ShopRow { public MapDef map; public string product; public Button btn; public Image btnImg; public Text label; public RawImage thumb; public Text coinText; }
+    class ShopRow { public MapDef map; public SkinDef skin; public string product; public Button btn; public Image btnImg; public Text label; public RawImage thumb; public Text coinText; }
+    GameObject[] shopTabs; Image[] shopTabImgs; // 상점 탭 : 맵 / 스킨 / 기타
     readonly List<ShopRow> shopRows = new List<ShopRow>();
     GameObject shopPanel;
     Text shopStatusText;
@@ -450,6 +451,12 @@ public class BugsBugsGame : MonoBehaviour
                 new DummyProduct { id = "map_snow",   title = "눈밭 맵",      price = "1,200원", type = ProductType.NonConsumable, coins = 0 },
                 new DummyProduct { id = "map_autumn", title = "가을 숲 맵",   price = "1,200원", type = ProductType.NonConsumable, coins = 0 },
                 new DummyProduct { id = RemoveAdsId,  title = "광고 제거",    price = "3,300원", type = ProductType.NonConsumable, coins = 0 },
+                // 주인공 스킨 (그림만 다름, 능력치 같음)
+                new DummyProduct { id = "skin_seven",   title = "칠성 무당벌레", price = "1,200원", type = ProductType.NonConsumable, coins = 0 },
+                new DummyProduct { id = "skin_bee",     title = "꿀벌 무당벌레", price = "1,200원", type = ProductType.NonConsumable, coins = 0 },
+                new DummyProduct { id = "skin_firefly", title = "반딧불이",     price = "2,500원", type = ProductType.NonConsumable, coins = 0 },
+                new DummyProduct { id = "skin_gold",    title = "황금 무당벌레", price = "2,500원", type = ProductType.NonConsumable, coins = 0 },
+                new DummyProduct { id = "skin_rhino",   title = "장수풍뎅이",   price = "3,300원", type = ProductType.NonConsumable, coins = 0 },
             };
         }
         DummyIAP.OnChanged = OnIapChanged;                                   // 코인·보유 상품이 바뀌면 (대기 결제가 나중에 끝날 때 포함) 화면 갱신
@@ -459,6 +466,7 @@ public class BugsBugsGame : MonoBehaviour
         if (FindAnyObjectByType<DummyAnalytics>() == null)
             new GameObject("DummyAnalytics").AddComponent<DummyAnalytics>().dbUrl = ScoreSaver.Instance != null ? ScoreSaver.Instance.dbUrl : "";
         DummyAnalytics.Init(AuthManager.Uid, AuthManager.IdToken);           // 로그인 뒤 한 번. session_start 자동 기록. 같은 손님이 로그아웃 없이 다시 오면 세션을 이어 감
+        LoadProgress();                                                     // 잎사귀·강화 단계 (기기 → 서버)
     }
 
     // ---- 14강 데이터 추적 : 기록하는 이벤트 (이름은 소문자·밑줄, 차이는 매개변수로)
@@ -478,6 +486,7 @@ public class BugsBugsGame : MonoBehaviour
         if (overLogged) return;
         overLogged = true;
         DummyAnalytics.Log("game_over", "score", score, "level", level + 1);
+        DummyAnalytics.Log("leaf_earn", "amount", runBanked); // 14강: 한 판에 잎사귀를 얼마나 버는가
     }
 
     float iapInitTime;  // 마지막으로 초기화를 시작한 시각 (오래 걸리면 실패로 보고 다시 시도)
@@ -511,8 +520,9 @@ public class BugsBugsGame : MonoBehaviour
         OnIapChanged();
     }
 
-    void OnIapChanged()
+    void OnIapChanged() // 구매 복원·대기 결제 완료 등 → 화면과 스킨을 맞춤
     {
+        ApplySelectedSkin();
         if (shopPanel != null && shopPanel.activeSelf) RefreshShop();
         if (state == State.Result) RefreshContinueButton();
     }
@@ -698,6 +708,7 @@ public class BugsBugsGame : MonoBehaviour
 
         // Assets/Resources/BugsBugs/Player.png 를 넣으면 그 그림으로 교체됨 (다리 움직임 없이 한 장)
         Sprite custom = Resources.Load<Sprite>("BugsBugs/Player");
+        customPlayerArt = custom != null; // 그림 파일을 쓰면 상점 스킨은 적용 안 됨
         playerFrames = custom != null ? new[] { custom, custom, custom } : BugsArt.BakeWalk(128, BugsArt.Ladybug);
         playerSr.sprite = playerFrames[0];
         float spriteSize = Mathf.Max(playerSr.sprite.bounds.size.x, playerSr.sprite.bounds.size.y);
@@ -994,6 +1005,7 @@ public class BugsBugsGame : MonoBehaviour
         score = 0;
         overLogged = false;
         DummyAnalytics.Log("game_start", "map", SelectedMap().id); // 14강: 판 시작, 어느 맵에서
+        ResetRunLeaves();
         bonusScore = 0;
         level = 0;
         chargerTimer = 0f;
@@ -1066,6 +1078,8 @@ public class BugsBugsGame : MonoBehaviour
         newBestText.gameObject.SetActive(isNewBest);
         resultScoreLabel.gameObject.SetActive(!isNewBest);
         if (isNewBest) sound.Play(BugsSound.Sfx.NewBest);
+        BankRunLeaves(); // 이번 판 잎사귀 적립 (이어하기 뒤엔 늘어난 만큼만)
+        resultBestText.text = "BEST " + best + "    잎사귀 +" + runBanked;
         if (continuedThisRun) LogGameOver(); // 14강: 이어하기를 쓰고 다시 죽으면 이번 판은 끝
         RefreshContinueButton();
     }
@@ -1304,6 +1318,7 @@ public class BugsBugsGame : MonoBehaviour
 
         // ---- 꽃 아이템 / 꽃잎
         UpdateItems(dt);
+        UpdateLeafPicks(dt); // 잎사귀 (게임 재화)
         UpdatePetals(dt);
 
         // ---- 장애물 생성 (시간이 지날수록 자주, 빠르게)
@@ -1770,6 +1785,7 @@ public class BugsBugsGame : MonoBehaviour
         foreach (var p in orbitPetals) p.gameObject.SetActive(false);
         if (speedSeeds != null) foreach (var sd in speedSeeds) sd.gameObject.SetActive(false);
         ClearSquash();
+        ClearLeafPicks();
     }
 
     // ================================================================= 꽃 아이템
@@ -1799,9 +1815,9 @@ public class BugsBugsGame : MonoBehaviour
             if (((Vector2)p - pc).sqrMagnitude < pickR * pickR)
             {
                 sound.Play(BugsSound.Sfx.Item);
-                if (it.type == ItemType.Orbit) orbitTimer = orbitDuration;
-                else if (it.type == ItemType.Shot) { shotTimer = shotDuration; shotFireTimer = 0f; }
-                else if (it.type == ItemType.Speed) { speedTimer = speedDuration; sound.Play(BugsSound.Sfx.Puff); }
+                if (it.type == ItemType.Orbit) orbitTimer = OrbitDurNow();          // 강화 반영
+                else if (it.type == ItemType.Shot) { shotTimer = ShotDurNow(); shotFireTimer = 0f; }
+                else if (it.type == ItemType.Speed) { speedTimer = SpeedDurNow(); sound.Play(BugsSound.Sfx.Puff); }
                 else if (it.type == ItemType.Bee) LaunchBee();
                 else LaunchRollers();
                 RecycleItem(i);
@@ -1885,7 +1901,7 @@ public class BugsBugsGame : MonoBehaviour
         }
         bool orbitOn = orbitTimer > 0f;
         // 등장 : 톡 튀어나오듯 커짐 / 퇴장 : 마지막 0.5초 동안 작아지며 투명해짐
-        float since = orbitDuration - orbitTimer;
+        float since = OrbitDurNow() - orbitTimer;
         float appear = EaseOutBack(Mathf.Clamp01(since / 0.3f));
         float fade = Mathf.Clamp01(orbitTimer / 0.5f);
         float k01 = appear * Mathf.Lerp(0.5f, 1f, fade);
@@ -1970,7 +1986,7 @@ public class BugsBugsGame : MonoBehaviour
             var b = bees[i];
             b.t += dt;
             Vector3 p = b.tr.position;
-            p.y += beeSpeed * dt;
+            p.y += BeeSpeedNow() * dt; // 강화할수록 천천히
             if (beeFollow > 0f) p.x = Mathf.MoveTowards(p.x, player.position.x, beeFollow * dt); // 기본은 일직선
             float lim = halfW - beeSize * 0.35f;
             p.x = Mathf.Clamp(p.x, -lim, lim);
@@ -2055,7 +2071,7 @@ public class BugsBugsGame : MonoBehaviour
             }
             float rad = angle * Mathf.Deg2Rad;
             r.vel = new Vector2(Mathf.Cos(rad), Mathf.Sin(rad)) * rollSpeed;
-            r.t = rollDuration;
+            r.t = RollDurNow();
             r.sr.enabled = true;
             r.tr.position = player.position;
             r.tr.gameObject.SetActive(true);
@@ -2422,6 +2438,7 @@ public class BugsBugsGame : MonoBehaviour
         BuildHowTo(root);
         BuildRanking(root);
         BuildShop(root);
+        BuildUpgrade(root);
         BuildNickname(root); // 랭킹 카드 위에 뜨도록 나중에 만듦
         if (isLogin) // 로그인 화면 : 로비 대신 로그인 패널을 "타이틀" 로 씀
         {
@@ -2442,6 +2459,7 @@ public class BugsBugsGame : MonoBehaviour
         scoreText = MakeText(hud.transform, "SCORE 0", 30, TextDark, TextAnchor.MiddleLeft);
         Place(scoreText.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(20, -14), new Vector2(300, 50));
         scoreText.fontStyle = FontStyle.Bold;
+        BuildLeafHud(hud.transform); // 점수 아래 이번 판에 주운 잎사귀
 
         // 레벨 업 알림 (화면 위쪽 가운데, 2초 뒤 사라짐)
         levelText = MakeText(hud.transform, "", 38, AccentYellow, TextAnchor.MiddleCenter);
@@ -2594,6 +2612,7 @@ public class BugsBugsGame : MonoBehaviour
         Stretch(titleBestText.rectTransform);
         titleBestText.rectTransform.offsetMin = new Vector2(0f, 4f);
         AddOutline(titleBestText, IconBrown, 2f);
+        BuildLeafTitle(panel); // 팻말 아래 가진 잎사귀
 
         // 시작 = 큰 초록 PLAY 버튼 하나 (화면 아무 데나 눌러 시작하던 것 대신 → 메뉴를 누르려다 판이 시작되지 않음)
         // 처음 하는 사람이면 조작 안내부터
@@ -2602,13 +2621,17 @@ public class BugsBugsGame : MonoBehaviour
         Place(titlePlayButton, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -80), new Vector2(260, 88));
 
         // 아래 메뉴 : 같은 크기·같은 나무색 3개 한 줄 (PLAY 만 눈에 띄게)
-        string[] menuLabels = { "SHOP", "RANKING", "HOW TO PLAY" };
-        UnityEngine.Events.UnityAction[] menuActions = { ShowShop, ShowRanking, () => ShowHowTo(false) };
+        // HOW TO PLAY 은 처음 한 판 전에 자동으로 나오므로 위쪽 작은 ? 버튼으로 옮기고, 그 자리에 강화(UPGRADE)
+        string[] menuLabels = { "SHOP", "UPGRADE", "RANKING" };
+        UnityEngine.Events.UnityAction[] menuActions = { ShowShop, ShowUpgrade, ShowRanking };
         for (int i = 0; i < 3; i++)
         {
             var m = MakeChunkyButton(panel, menuLabels[i], menuLabels[i], null, 18, new Vector2(146, 62), Wood, menuActions[i], out unused);
             Place(m, new Vector2(0.5f, 0), new Vector2(0.5f, 0.5f), new Vector2((i - 1) * 154f, 105), new Vector2(146, 62));
+            if (menuLabels[i] == "UPGRADE") AddUpgradeDot(m); // 올릴 수 있는 게 있으면 빨간 점
         }
+        var help = MakeChunkyButton(panel, "Help", "?", null, 30, new Vector2(52, 52), Wood, () => ShowHowTo(false), out unused);
+        Place(help, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-198, -15), new Vector2(52, 52));
 
         // 위 오른쪽 : 로그아웃 + 사운드
         MakeSoundButton(panel, new Vector2(-12, -12));
@@ -2622,6 +2645,7 @@ public class BugsBugsGame : MonoBehaviour
         Place(face, new Vector2(0, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(27, 2), new Vector2(36, 36));
         var faceImg = face.gameObject.AddComponent<Image>();
         faceImg.sprite = playerFrames[0];
+        heroImages.Add(faceImg);
         faceImg.raycastTarget = false;
         var who = MakeText(profile, NameWithTag(Leaderboard.DisplayName, AuthManager.Uid), 19, Cream, TextAnchor.MiddleLeft);
         Place(who.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(50, 3), new Vector2(150, 40));
@@ -2955,6 +2979,7 @@ public class BugsBugsGame : MonoBehaviour
             bool owned = !consumable && Owns(r.product);
             string text; Color col; bool clickable;
             if (!owned) { text = price; col = ready ? AccentYellow : new Color(0.72f, 0.74f, 0.66f, 1f); clickable = ready; } // 안 삼 / 코인 : 가격 (스토어 준비 전엔 회색)
+            else if (r.skin != null) { bool on = r.skin.id == SelectedSkin().id; text = on ? "사용 중" : "사용"; col = on ? new Color(0.72f, 0.74f, 0.66f, 1f) : LeafGreen; clickable = !on; } // 가진 스킨
             else if (r.map == null) { text = "구매 완료"; col = new Color(0.72f, 0.74f, 0.66f, 1f); clickable = false; }     // 광고 제거 삼
             else if (r.map.id == selected) { text = "사용 중"; col = new Color(0.72f, 0.74f, 0.66f, 1f); clickable = false; } // 지금 쓰는 맵
             else { text = "사용"; col = LeafGreen; clickable = true; }                                                        // 산 맵 : 바꾸기
@@ -2966,6 +2991,12 @@ public class BugsBugsGame : MonoBehaviour
 
     void OnShopRow(ShopRow r)
     {
+        if (r.skin != null && Owns(r.product))
+        {
+            ApplySkin(r.skin); shopStatusText.text = r.skin.name + "(으)로 바꿨어요";
+            RefreshShop();
+            return;
+        }
         if (r.map != null && Owns(r.product))
         {
             ApplyMap(r.map); shopStatusText.text = r.map.name + " 맵으로 바꿨어요";
@@ -2985,6 +3016,7 @@ public class BugsBugsGame : MonoBehaviour
         {
             case PurchaseState.Success:
                 if (r.map != null) ApplyMap(r.map);                                       // 산 맵은 바로 적용
+                if (r.skin != null) ApplySkin(r.skin);                                    // 산 스킨도 바로 적용
                 shopStatusText.text = r.product == CoinPackId ? "코인 100개를 받았어요!" : "구매 완료!";
                 sound.Play(BugsSound.Sfx.Start);
                 break;
@@ -3005,20 +3037,36 @@ public class BugsBugsGame : MonoBehaviour
         bg.color = new Color(0.05f, 0.12f, 0.04f, 0.6f);
 
         var card = NewRect("LeafCard", panel);
-        Place(card, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 0), new Vector2(430, 740)); // 코인 줄만큼 키움
+        Place(card, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 0), new Vector2(430, 760)); // 스킨 6줄이 들어가게
         card.gameObject.AddComponent<Image>().sprite = leafSprite;
 
         var title = MakeText(card, "SHOP", 42, AccentYellow, TextAnchor.MiddleCenter);
         Place(title.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(0, -95), new Vector2(400, 56));
         AddOutline(title, new Color(0.25f, 0.15f, 0f, 1f), 3f);
 
+        // 탭 : 맵 / 스킨 / 기타 (상품이 많아져 한 장에 다 안 들어가서 나눔)
+        string[] tabNames = { "MAP", "SKIN", "ETC" };
+        shopTabs = new GameObject[3];
+        shopTabImgs = new Image[3];
+        Image unusedTab;
+        for (int t = 0; t < 3; t++)
+        {
+            int tab = t;
+            var tb = MakeChunkyButton(card, "Tab" + tabNames[t], tabNames[t], null, 18, new Vector2(104, 42), Wood, () => ShowShopTab(tab), out unusedTab);
+            Place(tb, new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2((t - 1) * 112f, -150), new Vector2(104, 42));
+            shopTabImgs[t] = tb.GetComponent<Image>();
+            shopTabs[t] = Stretch(NewRect("Tab" + tabNames[t] + "Rows", card)).gameObject;
+        }
         for (int i = 0; i < Maps.Length; i++)
-            ShopRowUI(card, -160f - i * 72f, Maps[i], Maps[i].product, Maps[i].name, Maps[i].desc);
-        ShopRowUI(card, -160f - Maps.Length * 72f - 8f, null, RemoveAdsId, "광고 제거", "판 사이 광고가 안 나와요");
-        ShopRowUI(card, -160f - (Maps.Length + 1) * 72f - 8f, null, CoinPackId, "코인 100개", "");     // 소모성 : 여러 번 살 수 있음
+            ShopRowUI(shopTabs[0].transform, -215f - i * 70f, Maps[i], Maps[i].product, Maps[i].name, Maps[i].desc);
+        for (int i = 0; i < Skins.Length; i++)
+            ShopRowUI(shopTabs[1].transform, -215f - i * 70f, null, Skins[i].product, Skins[i].name, Skins[i].desc, Skins[i]);
+        ShopRowUI(shopTabs[2].transform, -215f, null, RemoveAdsId, "광고 제거", "판 사이 광고가 안 나와요");
+        ShopRowUI(shopTabs[2].transform, -285f, null, CoinPackId, "코인 100개", "");     // 소모성 : 여러 번 살 수 있음
+        ShowShopTab(0);
 
         shopStatusText = MakeText(card, "", 20, Cream, TextAnchor.MiddleCenter);
-        Place(shopStatusText.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(0, -596), new Vector2(380, 28));
+        Place(shopStatusText.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(0, -628), new Vector2(380, 28));
         AddOutline(shopStatusText, DeepGreen, 1.5f);
 
         Image unused;
@@ -3030,11 +3078,20 @@ public class BugsBugsGame : MonoBehaviour
     }
 
     // 상점 한 줄 : 왼쪽 그림 (맵 미리보기 / 광고 제거 표시) + 이름·설명 + 오른쪽 버튼 (가격 / 사용 / 사용 중 / 구매 완료)
-    void ShopRowUI(Transform card, float y, MapDef map, string product, string title, string desc)
+    void ShowShopTab(int tab)
+    {
+        for (int t = 0; t < shopTabs.Length; t++)
+        {
+            shopTabs[t].SetActive(t == tab);
+            shopTabImgs[t].color = t == tab ? LeafGreen : Wood;
+        }
+    }
+
+    void ShopRowUI(Transform card, float y, MapDef map, string product, string title, string desc, SkinDef skin = null)
     {
         var row = NewRect("ShopRow", card);
         Place(row, new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(0, y), new Vector2(330, 64));
-        var r = new ShopRow { map = map, product = product };
+        var r = new ShopRow { map = map, skin = skin, product = product };
 
         // 둥근 네모 그림 (맵은 배경 그림 윗부분을 잘라서 보여 줌)
         var frame = NewRect("Thumb", row);
@@ -3051,6 +3108,15 @@ public class BugsBugsGame : MonoBehaviour
             thumb.uvRect = new Rect(0f, 0f, 1f, 0.5f); // 세로로 긴 그림의 아래 절반 = 정사각형
             thumb.raycastTarget = false;
             r.thumb = thumb;
+        }
+        else if (skin != null)
+        {
+            frameImg.color = new Color(0.98f, 0.95f, 0.84f, 1f);          // 밝은 바탕에 스킨 모습
+            var pic = NewRect("Skin", frame);
+            Place(pic, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(50, 50));
+            var picImg = pic.gameObject.AddComponent<Image>();
+            picImg.sprite = SkinThumb(skin);
+            picImg.raycastTarget = false;
         }
         else
         {
@@ -3205,6 +3271,7 @@ public class BugsBugsGame : MonoBehaviour
         bug.localRotation = Quaternion.Euler(0f, 0f, -28f);
         var bugImg = bug.gameObject.AddComponent<Image>();
         bugImg.sprite = playerFrames[0];
+        heroImages.Add(bugImg);
         bugImg.raycastTarget = false;
 
         var over = MakeText(card, "GAME OVER", 50, AccentYellow, TextAnchor.MiddleCenter);

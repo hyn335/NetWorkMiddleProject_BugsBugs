@@ -30,6 +30,19 @@
         }
       }
     },
+    "progress": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        "leaves": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000" },
+        "rev": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+        "up_flower": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5" },
+        "up_roll": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5" },
+        "up_speed": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5" },
+        "up_bee": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5" },
+        "$other": { ".validate": false }
+      }
+    },
     "events": {
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",

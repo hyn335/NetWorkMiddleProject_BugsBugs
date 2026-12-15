@@ -140,6 +140,18 @@
 - 15강 최종 발표: PDF 7장 (표지·QR / 게임 소개·조작 / 로그인과 저장 / 광고 위치와 이유 / 결제 상품과 쓰는 곳 / **지표 보기 화면 + 수집하고 싶은 지표·개선 방향** / 12강 피드백 반영) + workers.dev 주소, 마감 15강 수업 전
 - (선택) 자기만의 지표 페이지 — 수업 지표 보기.html 을 고쳐 BugsBugs 용 (레벨별 game_over 분포, 맵별 플레이, 이어하기 방법 비율 등)
 
+## 잎사귀 · 강화 · 스킨 (2026-12-15, 유니티에서 아직 안 돌려 봄)
+- 새 파일 `BugsBugsGame.Progress.cs` (BugsBugsGame 을 partial 로 나눔). 기존 파일에는 연결 줄만
+- **잎사귀 (게임 재화, 유료 코인과 별개)**: 플레이 중 4~7초마다 떨어지는 잎을 줍기 + 판이 끝나면 점수 40점당 1장. HUD 점수 아래 이번 판에 주운 수, 로비 BEST 팻말 아래 가진 수, 결과 화면 "BEST n    잎사귀 +N". 결과 화면이 뜰 때마다 적립 (`BankRunLeaves`, 이어하기 뒤엔 늘어난 만큼만) → 결과 화면에서 탭을 닫아도 안 사라짐
+- **강화 (UPGRADE)**: 잎사귀로 4종 × 5단계, 비용 20/40/70/110/160 (한 종 400장). 꽃(분홍·보라) 지속 +0.5초·+0.4초 / 콩벌레 +0.4초 / 민들레 +0.8초 / 꿀벌 단계마다 8% 느리게 (= 화면에 오래 남음, 사용자 요청). 방패는 강화 안 함 (사용자 선택). 돈으로는 못 삼
+- 로비 아래 버튼 = SHOP · UPGRADE · RANKING (올릴 수 있으면 UPGRADE 에 빨간 점), HOW TO PLAY 는 위쪽 작은 ? 버튼으로 옮김
+- 저장: 서버 `progress/{uid}` {leaves, up_flower, up_roll, up_speed, up_bee, rev} + 기기 PlayerPrefs `BugsBugs_Prog_{uid}`. rev 큰 쪽을 믿음. **firebase_rules.json 에 progress 블록 추가 → 콘솔에 게시해야 서버 저장됨**
+- **주인공 스킨 (유료 상점)**: `BugsArt.LadybugSkin` 번호로 그림만 바꿈 (능력치 같음). 칠성 무당벌레 1,200 / 꿀벌 무당벌레 1,200 / 반딧불이 2,500 (꼬리 빛) / 황금 무당벌레 2,500 (금속 광택) / 장수풍뎅이 3,300 (Y자 뿔). 상품 id `skin_seven` `skin_bee` `skin_firefly` `skin_gold` `skin_rhino`. 고른 스킨 PlayerPrefs `BugsBugs_Skin`, 안 산 스킨이면 기본. 미리보기 `notion_images/skins_preview.png`
+- 상점에 탭 MAP / SKIN / ETC (카드 430×760). SKIN 탭 = 기본 + 5종 (사용 / 사용 중 / 가격)
+- 데이터 추적 이벤트 추가: `upgrade` skill, level / `leaf_earn` amount (game_over 와 함께)
+- 개인정보 처리방침·약관에 잎사귀·강화·스킨 추가. **랜딩페이지·노션은 아직 안 고침** (상점 스킨, 강화 내용)
+- 유니티 밖에서 그림 확인하는 법: BugsArt.cs + 가짜 ColorUtility 를 Unity 의 Roslyn·NetCoreRuntime 으로 콘솔 프로그램을 만들어 RGBA 로 굽고 PowerShell System.Drawing 으로 PNG
+
 ## 지금까지 한 것 (2026-12-03 기준)
 - 마지막 커밋은 이 메모를 고친 커밋 (그 전 `f9e4124` 상점 복원 버튼 제거). **push 는 사용자가 Fork 로** — 집에서 이어 하려면 학교에서 push 했는지 먼저 확인
 - 10강(로그인·점수 저장), 11강(광고), 랭킹·닉네임, 13강 결제(DummyIAP, 코인, 코인 이어하기, 대기 결제) 코드 완료
